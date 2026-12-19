@@ -50,6 +50,7 @@ class PurchaseInvoice extends Model
         'shipping_cost',
         'total',
         'amount_paid',
+        'amount_credited',
         'payment_status',
         'payment_method',
         'paid_at',
@@ -72,6 +73,7 @@ class PurchaseInvoice extends Model
         'shipping_cost'   => 'decimal:2',
         'total'           => 'decimal:2',
         'amount_paid'     => 'decimal:2',
+        'amount_credited' => 'decimal:2',
     ];
 
     protected static function boot()
@@ -101,9 +103,23 @@ class PurchaseInvoice extends Model
         return empty($this->purchase_order_id) && empty($this->purchase_receipt_id);
     }
 
+    /** What we still owe: total minus payments minus supplier credit notes. */
     public function getBalanceDueAttribute(): float
     {
-        return round((float) $this->total - (float) $this->amount_paid, 2);
+        return round((float) $this->total - (float) $this->amount_paid - (float) $this->amount_credited, 2);
+    }
+
+    /** Call after amount_paid or amount_credited changed, then save. */
+    public function refreshPaymentStatus(): void
+    {
+        $settled = (float) $this->amount_paid + (float) $this->amount_credited;
+
+        $this->payment_status = $this->balance_due <= 0 ? 'paid' : ($settled > 0 ? 'partial' : 'unpaid');
+    }
+
+    public function creditAllocations()
+    {
+        return $this->hasMany(PurchaseCreditAllocation::class);
     }
 
     public function getIsOverdueAttribute(): bool

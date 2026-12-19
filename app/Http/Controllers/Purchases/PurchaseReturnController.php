@@ -206,6 +206,12 @@ class PurchaseReturnController extends Controller
                 return false;
             }
 
+            if ($note = $locked->activeCreditNote()) {
+                throw ValidationException::withMessages([
+                    'status' => "Cancel credit note {$note->credit_note_number} first: it was made for this return.",
+                ]);
+            }
+
             // A validated return already took goods out of the stock: put them back.
             if ($locked->status === 'validated') {
                 $this->recordStockMovements($locked, reverse: true);

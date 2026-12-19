@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PurchaseInvoiceController extends Controller
 {
@@ -123,7 +124,7 @@ class PurchaseInvoiceController extends Controller
 
     public function show(PurchaseInvoice $purchaseInvoice)
     {
-        $purchaseInvoice->load(['supplier', 'purchaseOrder', 'purchaseReceipt', 'warehouse', 'items.product', 'createdBy', 'validatedBy']);
+        $purchaseInvoice->load(['supplier', 'purchaseOrder', 'purchaseReceipt', 'warehouse', 'items.product', 'createdBy', 'validatedBy', 'creditAllocations.creditNote']);
 
         return view('purchases.purchasesinvoices.show', compact('purchaseInvoice'));
     }
@@ -221,26 +222,34 @@ class PurchaseInvoiceController extends Controller
             return back()->with('error', 'Payments can only be recorded on validated invoices.');
         }
 
-        $balance = $purchaseInvoice->balance_due;
-
-        if ($balance <= 0) {
+        if ($purchaseInvoice->balance_due <= 0) {
             return back()->with('error', 'This invoice is already fully paid.');
         }
 
         $data = $request->validate([
-            'amount'         => ['required', 'numeric', 'min:0.01', 'max:' . $balance],
+            'amount'         => ['required', 'numeric', 'min:0.01'],
             'payment_method' => ['required', Rule::in(array_keys(PurchaseInvoice::PAYMENT_METHODS))],
             'paid_at'        => ['required', 'date'],
         ]);
 
-        $paid = round((float) $purchaseInvoice->amount_paid + (float) $data['amount'], 2);
+        DB::transaction(function () use ($purchaseInvoice, $data) {
+            // Locked: a credit note may be lowering the balance at the same time
+            $invoice = PurchaseInvoice::lockForUpdate()->findOrFail($purchaseInvoice->id);
 
-        $purchaseInvoice->update([
-            'amount_paid'    => $paid,
-            'payment_method' => $data['payment_method'],
-            'paid_at'        => $data['paid_at'],
-            'payment_status' => $paid >= round((float) $purchaseInvoice->total, 2) ? 'paid' : 'partial',
-        ]);
+            if (round((float) $data['amount'], 2) > $invoice->balance_due) {
+                throw ValidationException::withMessages([
+                    'amount' => 'The amount cannot exceed the balance due (' . number_format($invoice->balance_due, 2) . ').',
+                ]);
+            }
+
+            $invoice->fill([
+                'amount_paid'    => round((float) $invoice->amount_paid + (float) $data['amount'], 2),
+                'payment_method' => $data['payment_method'],
+                'paid_at'        => $data['paid_at'],
+            ]);
+            $invoice->refreshPaymentStatus();
+            $invoice->save();
+        });
 
         return redirect()->route('purchases.purchasesinvoices.show', $purchaseInvoice)
             ->with('success', 'Payment recorded.');

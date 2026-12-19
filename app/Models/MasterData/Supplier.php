@@ -2,6 +2,7 @@
 
 namespace App\Models\MasterData;
 
+use App\Models\Purchases\PurchaseCreditNote;
 use App\Models\Purchases\PurchaseInvoice;
 use App\Models\Purchases\PurchaseOrder;
 use App\Models\Purchases\PurchaseReceipt;
@@ -84,6 +85,11 @@ class Supplier extends Model
         return $this->hasMany(PurchaseReturn::class);
     }
 
+    public function creditNotes()
+    {
+        return $this->hasMany(PurchaseCreditNote::class);
+    }
+
     /* ---------------- Scopes ---------------- */
 
     public function scopeActive(Builder $query): Builder
@@ -117,8 +123,17 @@ class Supplier extends Model
     {
         return (float) $this->invoices()
             ->whereNotNull('validated_at')
-            ->selectRaw('COALESCE(SUM(total - COALESCE(amount_paid, 0)), 0) as due')
+            ->selectRaw('COALESCE(SUM(total - COALESCE(amount_paid, 0) - amount_credited), 0) as due')
             ->value('due');
+    }
+
+    /** Validated credit not yet used on an invoice nor refunded. */
+    public function availableCredit(): float
+    {
+        return (float) $this->creditNotes()
+            ->where('status', 'validated')
+            ->selectRaw('COALESCE(SUM(total - amount_applied - amount_refunded), 0) as credit')
+            ->value('credit');
     }
 
     /** True when the supplier is linked to any purchase document (so it must not be deleted). */
@@ -128,7 +143,8 @@ class Supplier extends Model
             || $this->orders()->withTrashed()->exists()
             || $this->receipts()->exists()
             || $this->invoices()->exists()
-            || $this->returns()->exists();
+            || $this->returns()->exists()
+            || $this->creditNotes()->exists();
     }
 
     public function getFullAddressAttribute(): ?string

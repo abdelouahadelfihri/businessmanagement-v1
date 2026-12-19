@@ -21,7 +21,7 @@ class SupplierController extends Controller
             ->when($request->input('status') === 'inactive', fn($q) => $q->where('is_active', false))
             ->when($request->filled('city'), fn($q) => $q->where('city', $request->input('city')))
             ->withCount(['requests', 'orders', 'receipts', 'invoices', 'returns'])
-            ->withSum(['invoices as amount_due' => fn($q) => $q->whereNotNull('validated_at')], \DB::raw('total - COALESCE(amount_paid, 0)'))
+            ->withSum(['invoices as amount_due' => fn($q) => $q->whereNotNull('validated_at')], \DB::raw('total - COALESCE(amount_paid, 0) - amount_credited'))
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
@@ -61,6 +61,7 @@ class SupplierController extends Controller
             'purchased' => (float) (clone $validated)->sum('total'),
             'paid' => (float) (clone $validated)->sum('amount_paid'),
             'due' => $supplier->amountDue(),
+            'credit' => $supplier->availableCredit(),
             'overdue' => (clone $validated)
                 ->where(fn($q) => $q->whereNull('payment_status')->orWhere('payment_status', '!=', 'paid'))
                 ->whereDate('due_date', '<', today())

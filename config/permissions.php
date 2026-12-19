@@ -48,6 +48,7 @@ return [
         'submit'         => 'approve',
         'send'           => 'approve',
         'validate'       => 'approve',
+        'apply'          => 'approve',
         'accept'         => 'approve',
         'confirm'        => 'approve',
         'process'        => 'approve',
@@ -96,6 +97,7 @@ return [
             'purchasesreceipts' => ['label' => 'Receipts', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel']],
             'purchasesinvoices' => ['label' => 'Invoices', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel', 'payment']],
             'purchasesreturns'  => ['label' => 'Returns', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel']],
+            'purchasescreditnotes' => ['label' => 'Credit notes', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel', 'payment']],
         ],
         'CRM' => [
             'prospects' => ['label' => 'Prospects', 'actions' => ['view', 'create', 'edit', 'delete', 'approve']],

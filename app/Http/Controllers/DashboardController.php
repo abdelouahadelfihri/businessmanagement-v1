@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\MasterData\Customer;
 use App\Models\MasterData\Product;
 use App\Models\MasterData\Supplier;
+use App\Models\Purchases\PurchaseCreditNote;
 use App\Models\Purchases\PurchaseInvoice;
 use App\Models\Purchases\PurchaseOrder;
 use App\Models\Purchases\PurchaseRequest;
@@ -55,7 +56,7 @@ class DashboardController extends Controller
             'overdue_count' => (clone $openInvoices)->whereDate('due_date', '<', today())->count(),
             'overdue_amount' => (float) (clone $openInvoices)->whereDate('due_date', '<', today())->sum('balance_due'),
             'payables' => (float) PurchaseInvoice::whereNotNull('validated_at')
-                ->selectRaw('COALESCE(SUM(total - COALESCE(amount_paid, 0)), 0) as due')->value('due'),
+                ->selectRaw('COALESCE(SUM(total - COALESCE(amount_paid, 0) - amount_credited), 0) as due')->value('due'),
             'open_orders' => SaleOrder::whereIn('status', ['confirmed', 'processing'])->count(),
             'returns' => (float) SaleReturn::where('status', 'validated')->whereBetween('date', [$from, $to])->sum('total'),
             'customers' => Customer::count(),
@@ -119,6 +120,8 @@ class DashboardController extends Controller
                 'icon' => 'bi-arrow-return-left', 'color' => 'secondary', 'route' => route('sales.salesreturns.index', ['status' => 'draft'])],
             ['label' => 'Draft purchase returns', 'count' => PurchaseReturn::where('status', 'draft')->count(),
                 'icon' => 'bi-arrow-return-right', 'color' => 'secondary', 'route' => route('purchases.purchasesreturns.index', ['status' => 'draft'])],
+            ['label' => 'Draft supplier credit notes', 'count' => PurchaseCreditNote::where('status', 'draft')->count(),
+                'icon' => 'bi-file-earmark-minus', 'color' => 'secondary', 'route' => route('purchases.purchasescreditnotes.index', ['status' => 'draft'])],
             ['label' => 'Overdue invoices', 'count' => $kpis['overdue_count'],
                 'icon' => 'bi-exclamation-triangle', 'color' => 'danger', 'route' => route('sales.salesinvoices.index', ['status' => 'overdue'])],
         ];

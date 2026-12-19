@@ -42,6 +42,21 @@
                     @endcanroute
                 @endif
 
+                @php $creditNote = $ret->activeCreditNote(); @endphp
+                @if($creditNote)
+                    @canroute('purchases.purchasescreditnotes.show')
+                    <a href="{{ route('purchases.purchasescreditnotes.show', $creditNote) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-file-earmark-minus"></i> {{ $creditNote->credit_note_number }}
+                    </a>
+                    @endcanroute
+                @elseif($ret->status === 'validated')
+                    @canroute('purchases.purchasescreditnotes.create')
+                    <a href="{{ route('purchases.purchasescreditnotes.create', ['purchase_return_id' => $ret->id]) }}" class="btn btn-primary">
+                        <i class="bi bi-file-earmark-minus"></i> Create credit note
+                    </a>
+                    @endcanroute
+                @endif
+
                 <button type="button" class="btn btn-outline-dark" onclick="window.print()">
                     <i class="bi bi-printer"></i> Print
                 </button>

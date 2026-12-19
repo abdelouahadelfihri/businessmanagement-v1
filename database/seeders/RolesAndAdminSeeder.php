@@ -30,7 +30,7 @@ class RolesAndAdminSeeder extends Seeder
         ));
 
         $sales = ['salesquotations', 'salesorders', 'salesdeliveries', 'salesinvoices', 'salesreturns'];
-        $purchases = ['purchasesrequests', 'purchasesorders', 'purchasesreceipts', 'purchasesinvoices', 'purchasesreturns'];
+        $purchases = ['purchasesrequests', 'purchasesorders', 'purchasesreceipts', 'purchasesinvoices', 'purchasesreturns', 'purchasescreditnotes'];
         $crm = ['prospects', 'contacts'];
         $stock = ['products', 'categories', 'units', 'warehouses', 'locations', 'stock', 'stocksmovements', 'transfers'];
         $business = array_merge($sales, $purchases, $crm, ['customers', 'suppliers'], $stock);
@@ -41,7 +41,7 @@ class RolesAndAdminSeeder extends Seeder
                 $module($business)],
             ['Sales', 'Quotations, orders, deliveries, invoices, returns, CRM and customers.', false,
                 array_merge($module($sales), $module($crm), $module(['customers']), $module(['products', 'stock'], ['view']))],
-            ['Purchasing', 'Purchase requests, orders, receipts, invoices, returns and suppliers.', false,
+            ['Purchasing', 'Purchase requests, orders, receipts, invoices, returns, credit notes and suppliers.', false,
                 array_merge($module($purchases), $module(['suppliers']), $module(['products', 'stock'], ['view']))],
             ['Warehouse', 'Products, stock levels, movements and transfers; sees deliveries and receipts.', false,
                 array_merge($module($stock), $module(['salesdeliveries', 'purchasesreceipts'], ['view', 'approve']))],

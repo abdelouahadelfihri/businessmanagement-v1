@@ -65,6 +65,16 @@
         @endif
 
         {{-- Key figures --}}
+        @if($stats['credit'] > 0)
+            <div class="alert alert-info">
+                <i class="bi bi-file-earmark-minus"></i>
+                <strong>{{ $money($stats['credit']) }} {{ $s->currency }}</strong> of supplier credit has not been used yet.
+                @canroute('purchases.purchasescreditnotes.index')
+                <a href="{{ route('purchases.purchasescreditnotes.index', ['supplier_id' => $s->id, 'unused' => 1]) }}">See credit notes</a>
+                @endcanroute
+            </div>
+        @endif
+
         <div class="row g-3 mb-3">
             @foreach([
                 ['Total purchased', $money($stats['purchased']) . ' ' . $s->currency, 'bi-bag', 'primary'],

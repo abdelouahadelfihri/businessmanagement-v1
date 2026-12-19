@@ -40,6 +40,14 @@
                     @endcanroute
                 @endif
 
+                @if($i->status === 'validated' && $i->supplier_id)
+                    @canroute('purchases.purchasescreditnotes.create')
+                    <a href="{{ route('purchases.purchasescreditnotes.create', ['purchase_invoice_id' => $i->id]) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-file-earmark-minus"></i> Credit note
+                    </a>
+                    @endcanroute
+                @endif
+
                 @canroute('purchases.purchasesinvoices.index')
                 <a href="{{ route('purchases.purchasesinvoices.index') }}" class="btn btn-outline-secondary">Back</a>
                 @endcanroute
@@ -153,6 +161,18 @@
                             <span>Total</span><strong>{{ number_format($i->total, 2) }} {{ $i->currency }}</strong>
                         </div>
                         <div class="d-flex justify-content-between mt-2"><span>Paid</span><strong>{{ number_format($i->amount_paid, 2) }}</strong></div>
+                        @foreach($i->creditAllocations as $credit)
+                            <div class="d-flex justify-content-between">
+                                <span>Credit note
+                                    @canroute('purchases.purchasescreditnotes.show')
+                                    <a href="{{ route('purchases.purchasescreditnotes.show', $credit->purchase_credit_note_id) }}">{{ $credit->creditNote->credit_note_number }}</a>
+                                    @else
+                                    {{ $credit->creditNote->credit_note_number }}
+                                    @endcanroute
+                                </span>
+                                <strong>{{ number_format($credit->amount, 2) }}</strong>
+                            </div>
+                        @endforeach
                         <div class="d-flex justify-content-between"><span>Balance due</span><strong>{{ number_format($i->balance_due, 2) }}</strong></div>
                     </div>
                 </div>

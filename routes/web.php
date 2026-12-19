@@ -25,6 +25,7 @@ use App\Http\Controllers\Purchases\PurchaseOrderController;
 use App\Http\Controllers\Purchases\PurchaseReceiptController;
 use App\Http\Controllers\Purchases\PurchaseInvoiceController;
 use App\Http\Controllers\Purchases\PurchaseReturnController;
+use App\Http\Controllers\Purchases\PurchaseCreditNoteController;
 
 use App\Http\Controllers\Sales\SaleQuotationController;
 use App\Http\Controllers\Sales\SaleOrderController;
@@ -208,6 +209,23 @@ Route::middleware(['web', 'auth', 'active', 'permission'])->group(function () {
             PurchaseReturnController::class
         )->parameters([
                     'purchasesreturns' => 'purchaseReturn'
+                ]);
+
+        // Supplier credit notes
+        Route::post('purchasescreditnotes/{creditNote}/validate', [PurchaseCreditNoteController::class, 'validateNote'])
+            ->name('purchasescreditnotes.validate');
+        Route::post('purchasescreditnotes/{creditNote}/apply', [PurchaseCreditNoteController::class, 'apply'])
+            ->name('purchasescreditnotes.apply');
+        Route::post('purchasescreditnotes/{creditNote}/refund', [PurchaseCreditNoteController::class, 'refund'])
+            ->name('purchasescreditnotes.payment');
+        Route::post('purchasescreditnotes/{creditNote}/cancel', [PurchaseCreditNoteController::class, 'cancel'])
+            ->name('purchasescreditnotes.cancel');
+
+        Route::resource(
+            'purchasescreditnotes',
+            PurchaseCreditNoteController::class
+        )->parameters([
+                    'purchasescreditnotes' => 'creditNote'
                 ]);
     });
 

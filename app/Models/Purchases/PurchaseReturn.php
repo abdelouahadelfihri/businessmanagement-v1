@@ -91,6 +91,19 @@ class PurchaseReturn extends Model
         return $this->morphMany(StockMovement::class, 'source');
     }
 
+    public function creditNotes()
+    {
+        return $this->hasMany(PurchaseCreditNote::class);
+    }
+
+    /** A return has at most one credit note that is not cancelled. */
+    public function activeCreditNote(?int $exceptId = null): ?PurchaseCreditNote
+    {
+        return $this->creditNotes()->where('status', '!=', 'cancelled')
+            ->when($exceptId, fn($q) => $q->where('id', '!=', $exceptId))
+            ->first();
+    }
+
     public function createdBy()
     {
         return $this->belongsTo(User::class, 'created_by');
