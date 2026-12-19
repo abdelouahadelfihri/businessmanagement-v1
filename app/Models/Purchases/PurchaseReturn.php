@@ -2,36 +2,78 @@
 
 namespace App\Models\Purchases;
 
+use App\Models\MasterData\StockMovement;
+use App\Models\MasterData\Supplier;
+use App\Models\MasterData\Warehouse;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\MasterData\Warehouse;
-use App\Models\MasterData\StockMovement;
 
 class PurchaseReturn extends Model
 {
     use HasFactory;
 
+    public const STATUSES = [
+        'draft' => 'Draft',
+        'validated' => 'Validated',
+        'cancelled' => 'Cancelled',
+    ];
+
+    public const STATUS_COLORS = [
+        'draft' => 'secondary',
+        'validated' => 'success',
+        'cancelled' => 'danger',
+    ];
+
+    public const REASONS = [
+        'defective' => 'Defective product',
+        'wrong_item' => 'Wrong item received',
+        'not_as_ordered' => 'Not as ordered',
+        'damaged_in_transit' => 'Damaged in transit',
+        'excess_quantity' => 'Excess quantity',
+        'expired' => 'Expired or close to expiry',
+        'other' => 'Other',
+    ];
+
+    public const REFUND_METHODS = [
+        'Supplier credit note',
+        'Bank transfer',
+        'Replacement',
+        'Deducted from next invoice',
+        'No refund',
+    ];
+
     protected $fillable = [
-        'purchase_receipt_id',
-        'supplier_id',
-        'return_number',
-        'date',
-        'warehouse_id',
-        'reason',
-        'subtotal',
-        'tax',
-        'total',
-        'status',
+        'purchase_receipt_id', 'purchase_invoice_id', 'supplier_id', 'return_number', 'reference', 'date',
+        'warehouse_id', 'currency', 'reason_type', 'reason', 'refund_method',
+        'subtotal', 'discount_total', 'tax', 'total', 'status',
+        'notes', 'internal_notes', 'created_by', 'validated_by',
+        'validated_at', 'cancelled_at', 'cancellation_reason',
+    ];
+
+    protected $casts = [
+        'date' => 'date',
+        'validated_at' => 'datetime',
+        'cancelled_at' => 'datetime',
+        'subtotal' => 'decimal:2',
+        'discount_total' => 'decimal:2',
+        'tax' => 'decimal:2',
+        'total' => 'decimal:2',
     ];
 
     public function supplier()
     {
-        return $this->belongsTo(\App\Models\MasterData\Supplier::class);
+        return $this->belongsTo(Supplier::class);
     }
 
     public function receipt()
     {
-        return $this->belongsTo(\App\Models\Purchases\PurchaseReceipt::class, 'purchase_receipt_id');
+        return $this->belongsTo(PurchaseReceipt::class, 'purchase_receipt_id');
+    }
+
+    public function invoice()
+    {
+        return $this->belongsTo(PurchaseInvoice::class, 'purchase_invoice_id');
     }
 
     public function warehouse()
@@ -41,11 +83,40 @@ class PurchaseReturn extends Model
 
     public function lines()
     {
-        return $this->hasMany(PurchaseReturnLine::class, 'purchase_return_id');
+        return $this->hasMany(PurchaseReturnLine::class, 'purchase_return_id')->orderBy('sort_order')->orderBy('id');
     }
 
     public function stockMovements()
     {
         return $this->morphMany(StockMovement::class, 'source');
+    }
+
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function validatedBy()
+    {
+        return $this->belongsTo(User::class, 'validated_by');
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->status === 'draft';
+    }
+
+    /** Next return number: PRET-YYYY-00001 */
+    public static function generateNumber(): string
+    {
+        $prefix = 'PRET-' . now()->format('Y') . '-';
+
+        $last = static::where('return_number', 'like', $prefix . '%')
+            ->orderByDesc('return_number')
+            ->value('return_number');
+
+        $next = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
+
+        return $prefix . str_pad((string) $next, 5, '0', STR_PAD_LEFT);
     }
 }

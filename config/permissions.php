@@ -95,6 +95,7 @@ return [
             'purchasesorders'   => ['label' => 'Orders', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel']],
             'purchasesreceipts' => ['label' => 'Receipts', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel']],
             'purchasesinvoices' => ['label' => 'Invoices', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel', 'payment']],
+            'purchasesreturns'  => ['label' => 'Returns', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel']],
         ],
         'CRM' => [
             'prospects' => ['label' => 'Prospects', 'actions' => ['view', 'create', 'edit', 'delete', 'approve']],

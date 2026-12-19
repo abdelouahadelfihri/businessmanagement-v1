@@ -8,6 +8,7 @@ use App\Models\MasterData\Supplier;
 use App\Models\Purchases\PurchaseInvoice;
 use App\Models\Purchases\PurchaseOrder;
 use App\Models\Purchases\PurchaseRequest;
+use App\Models\Purchases\PurchaseReturn;
 use App\Models\Sales\SaleDelivery;
 use App\Models\Sales\SaleInvoice;
 use App\Models\Sales\SaleOrder;
@@ -114,8 +115,10 @@ class DashboardController extends Controller
                 'icon' => 'bi-box-seam', 'color' => 'secondary', 'route' => route('sales.salesdeliveries.index', ['status' => 'draft'])],
             ['label' => 'Draft invoices', 'count' => SaleInvoice::where('status', 'draft')->count(),
                 'icon' => 'bi-receipt', 'color' => 'secondary', 'route' => route('sales.salesinvoices.index', ['status' => 'draft'])],
-            ['label' => 'Draft returns', 'count' => SaleReturn::where('status', 'draft')->count(),
+            ['label' => 'Draft sales returns', 'count' => SaleReturn::where('status', 'draft')->count(),
                 'icon' => 'bi-arrow-return-left', 'color' => 'secondary', 'route' => route('sales.salesreturns.index', ['status' => 'draft'])],
+            ['label' => 'Draft purchase returns', 'count' => PurchaseReturn::where('status', 'draft')->count(),
+                'icon' => 'bi-arrow-return-right', 'color' => 'secondary', 'route' => route('purchases.purchasesreturns.index', ['status' => 'draft'])],
             ['label' => 'Overdue invoices', 'count' => $kpis['overdue_count'],
                 'icon' => 'bi-exclamation-triangle', 'color' => 'danger', 'route' => route('sales.salesinvoices.index', ['status' => 'overdue'])],
         ];

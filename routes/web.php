@@ -24,6 +24,7 @@ use App\Http\Controllers\Purchases\PurchaseRequestController;
 use App\Http\Controllers\Purchases\PurchaseOrderController;
 use App\Http\Controllers\Purchases\PurchaseReceiptController;
 use App\Http\Controllers\Purchases\PurchaseInvoiceController;
+use App\Http\Controllers\Purchases\PurchaseReturnController;
 
 use App\Http\Controllers\Sales\SaleQuotationController;
 use App\Http\Controllers\Sales\SaleOrderController;
@@ -194,6 +195,19 @@ Route::middleware(['web', 'auth', 'active', 'permission'])->group(function () {
             PurchaseInvoiceController::class
         )->parameters([
                     'purchasesinvoices' => 'purchaseInvoice'
+                ]);
+
+        // Purchase returns
+        Route::post('purchasesreturns/{purchaseReturn}/validate', [PurchaseReturnController::class, 'validateReturn'])
+            ->name('purchasesreturns.validate');
+        Route::post('purchasesreturns/{purchaseReturn}/cancel', [PurchaseReturnController::class, 'cancel'])
+            ->name('purchasesreturns.cancel');
+
+        Route::resource(
+            'purchasesreturns',
+            PurchaseReturnController::class
+        )->parameters([
+                    'purchasesreturns' => 'purchaseReturn'
                 ]);
     });
 

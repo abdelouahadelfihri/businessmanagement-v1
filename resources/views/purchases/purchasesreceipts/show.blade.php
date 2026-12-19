@@ -39,6 +39,14 @@
                     @endcanroute
                 @endif
 
+                @if($r->status === 'validated')
+                    @canroute('purchases.purchasesreturns.create')
+                    <a href="{{ route('purchases.purchasesreturns.create', ['purchase_receipt_id' => $r->id]) }}" class="btn btn-outline-danger">
+                        <i class="bi bi-arrow-return-left"></i> Return goods
+                    </a>
+                    @endcanroute
+                @endif
+
                 @canroute('purchases.purchasesreceipts.index')
                 <a href="{{ route('purchases.purchasesreceipts.index') }}" class="btn btn-outline-secondary">Back</a>
                 @endcanroute

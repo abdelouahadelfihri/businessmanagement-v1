@@ -250,7 +250,7 @@
                 </li>
 
                 <!-- Purchases -->
-                @cananyroute('purchases.purchasesrequests.index', 'purchases.purchasesrequests.create', 'purchases.purchasesorders.index', 'purchases.purchasesorders.create', 'purchases.purchasesreceipts.index', 'purchases.purchasesreceipts.create', 'purchases.purchasesinvoices.index', 'purchases.purchasesinvoices.create')
+                @cananyroute('purchases.purchasesrequests.index', 'purchases.purchasesrequests.create', 'purchases.purchasesorders.index', 'purchases.purchasesorders.create', 'purchases.purchasesreceipts.index', 'purchases.purchasesreceipts.create', 'purchases.purchasesinvoices.index', 'purchases.purchasesinvoices.create', 'purchases.purchasesreturns.index', 'purchases.purchasesreturns.create')
                 <li>
                     <a class="nav-link" data-bs-toggle="collapse" href="#purchasesMenu">
                         <i class="bi bi-cart"></i>
@@ -377,6 +377,38 @@
                                         <li>
                                             @canroute('purchases.purchasesinvoices.create')
                                             <a class="nav-link" href="{{ route('purchases.purchasesinvoices.create') }}">
+                                                <i class="bi bi-plus-circle"></i>
+                                                <span>Add</span>
+                                            </a>
+                                            @endcanroute
+                                        </li>
+                                        @endcananyroute
+                                    </ul>
+                                </div>
+                            </li>
+                            @endcananyroute
+                            @cananyroute('purchases.purchasesreturns.index', 'purchases.purchasesreturns.create')
+                            <li>
+                                <a class="nav-link" data-bs-toggle="collapse" href="#purchasesReturnsMenu">
+                                    <i class="bi bi-file-earmark-text"></i>
+                                    <span>Purchases Returns</span>
+                                </a>
+                                <div class="collapse" id="purchasesReturnsMenu">
+                                    <ul class="nav flex-column submenu">
+                                        @cananyroute('purchases.purchasesreturns.index')
+                                        <li>
+                                            @canroute('purchases.purchasesreturns.index')
+                                            <a class="nav-link" href="{{ route('purchases.purchasesreturns.index') }}">
+                                                <i class="bi bi-list-ul"></i>
+                                                <span>List</span>
+                                            </a>
+                                            @endcanroute
+                                        </li>
+                                        @endcananyroute
+                                        @cananyroute('purchases.purchasesreturns.create')
+                                        <li>
+                                            @canroute('purchases.purchasesreturns.create')
+                                            <a class="nav-link" href="{{ route('purchases.purchasesreturns.create') }}">
                                                 <i class="bi bi-plus-circle"></i>
                                                 <span>Add</span>
                                             </a>
