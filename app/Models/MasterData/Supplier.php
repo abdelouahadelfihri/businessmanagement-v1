@@ -4,6 +4,7 @@ namespace App\Models\MasterData;
 
 use App\Models\Purchases\PurchaseCreditNote;
 use App\Models\Purchases\PurchaseInvoice;
+use App\Models\Purchases\PurchaseQuotationOffer;
 use App\Models\Purchases\PurchaseOrder;
 use App\Models\Purchases\PurchaseReceipt;
 use App\Models\Purchases\PurchaseRequest;
@@ -85,6 +86,11 @@ class Supplier extends Model
         return $this->hasMany(PurchaseReturn::class);
     }
 
+    public function quotationOffers()
+    {
+        return $this->hasMany(PurchaseQuotationOffer::class);
+    }
+
     public function creditNotes()
     {
         return $this->hasMany(PurchaseCreditNote::class);
@@ -144,7 +150,8 @@ class Supplier extends Model
             || $this->receipts()->exists()
             || $this->invoices()->exists()
             || $this->returns()->exists()
-            || $this->creditNotes()->exists();
+            || $this->creditNotes()->exists()
+            || $this->quotationOffers()->exists();
     }
 
     public function getFullAddressAttribute(): ?string

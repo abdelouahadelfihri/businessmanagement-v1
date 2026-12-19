@@ -132,6 +132,7 @@ class PurchaseOrder extends Model
     public function recalculateTotals(): void
     {
         $this->subtotal = $this->items->sum('line_total');
+        $this->tax_amount = $this->items->sum('tax_amount');
         $this->total_amount = $this->subtotal - $this->discount_amount
             + $this->tax_amount + $this->shipping_cost;
         $this->save();

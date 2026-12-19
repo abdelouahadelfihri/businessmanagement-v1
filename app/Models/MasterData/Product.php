@@ -158,7 +158,7 @@ class Product extends Model
         $lineTables = [
             'sales_quote_lines', 'sales_order_lines', 'sales_invoice_lines', 'sales_delivery_lines', 'sales_return_lines',
             'sale_delivery_lines', 'sale_return_lines',
-            'purchase_request_lines', 'purchase_order_lines', 'purchase_receipt_lines', 'purchase_invoice_lines', 'purchase_return_lines', 'purchase_credit_note_lines',
+            'purchase_request_lines', 'purchase_quotation_lines', 'purchase_order_lines', 'purchase_receipt_lines', 'purchase_invoice_lines', 'purchase_return_lines', 'purchase_credit_note_lines',
             'transfer_lines',
         ];
 

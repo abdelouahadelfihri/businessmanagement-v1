@@ -8,6 +8,7 @@ use App\Models\MasterData\Supplier;
 use App\Models\Purchases\PurchaseCreditNote;
 use App\Models\Purchases\PurchaseInvoice;
 use App\Models\Purchases\PurchaseOrder;
+use App\Models\Purchases\PurchaseQuotation;
 use App\Models\Purchases\PurchaseRequest;
 use App\Models\Purchases\PurchaseReturn;
 use App\Models\Sales\SaleDelivery;
@@ -106,6 +107,8 @@ class DashboardController extends Controller
         $todo = [
             ['label' => 'Purchase requests to approve', 'count' => PurchaseRequest::where('status', 'pending')->count(),
                 'icon' => 'bi-clipboard-check', 'color' => 'warning', 'route' => route('purchases.purchasesrequests.index')],
+            ['label' => 'Supplier quotations in progress', 'count' => PurchaseQuotation::where('status', 'sent')->count(),
+                'icon' => 'bi-envelope-paper', 'color' => 'info', 'route' => route('purchases.purchasesquotations.index', ['status' => 'sent'])],
             ['label' => 'Purchase orders to approve', 'count' => PurchaseOrder::where('status', PurchaseOrder::STATUS_PENDING_APPROVAL)->count(),
                 'icon' => 'bi-bag-check', 'color' => 'warning', 'route' => route('purchases.purchasesorders.index')],
             ['label' => 'Quotations awaiting answer', 'count' => SaleQuotation::where('status', 'sent')->count(),

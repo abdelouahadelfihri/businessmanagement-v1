@@ -21,6 +21,7 @@ use App\Http\Controllers\CRM\ContactController;
 use App\Http\Controllers\CRM\ProspectController;
 
 use App\Http\Controllers\Purchases\PurchaseRequestController;
+use App\Http\Controllers\Purchases\PurchaseQuotationController;
 use App\Http\Controllers\Purchases\PurchaseOrderController;
 use App\Http\Controllers\Purchases\PurchaseReceiptController;
 use App\Http\Controllers\Purchases\PurchaseInvoiceController;
@@ -155,6 +156,29 @@ Route::middleware(['web', 'auth', 'active', 'permission'])->group(function () {
             ->name('purchasesrequests.approve');
         Route::post('purchasesrequests/{purchaseRequest}/reject', [PurchaseRequestController::class, 'reject'])
             ->name('purchasesrequests.reject');
+
+        // Supplier quotations (requests for prices)
+        Route::post('purchasesquotations/{quotation}/send', [PurchaseQuotationController::class, 'send'])
+            ->name('purchasesquotations.send');
+        Route::post('purchasesquotations/{quotation}/cancel', [PurchaseQuotationController::class, 'cancel'])
+            ->name('purchasesquotations.cancel');
+        Route::post('purchasesquotations/{quotation}/suppliers', [PurchaseQuotationController::class, 'invite'])
+            ->name('purchasesquotations.invite');
+        Route::get('purchasesquotations/{quotation}/offers/{offer}/print', [PurchaseQuotationController::class, 'print'])
+            ->name('purchasesquotations.print');
+        Route::get('purchasesquotations/{quotation}/offers/{offer}', [PurchaseQuotationController::class, 'editOffer'])
+            ->name('purchasesquotations.offer');
+        Route::put('purchasesquotations/{quotation}/offers/{offer}', [PurchaseQuotationController::class, 'updateOffer'])
+            ->name('purchasesquotations.save_offer');
+        Route::post('purchasesquotations/{quotation}/offers/{offer}/order', [PurchaseQuotationController::class, 'convert'])
+            ->name('purchasesquotations.convert');
+
+        Route::resource(
+            'purchasesquotations',
+            PurchaseQuotationController::class
+        )->parameters([
+                    'purchasesquotations' => 'quotation'
+                ]);
 
         // Purchase orders
         Route::post('purchasesorders/{purchaseOrder}/submit', [PurchaseOrderController::class, 'submit'])

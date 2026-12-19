@@ -30,6 +30,7 @@ return [
     'route_actions' => [
         'index'          => 'view',
         'show'           => 'view',
+        'print'          => 'view',
         'create'         => 'create',
         'store'          => 'create',
         'ajaxStore'      => 'create',
@@ -38,6 +39,9 @@ return [
         'default'        => 'edit',
         'edit'           => 'edit',
         'update'         => 'edit',
+        'offer'          => 'edit',
+        'save_offer'     => 'edit',
+        'invite'         => 'edit',
         'status'         => 'edit',
         'primary'        => 'edit',
         'destroy'        => 'delete',
@@ -88,6 +92,7 @@ return [
         ],
         'Purchases' => [
             'purchasesrequests' => ['label' => 'Requests', 'actions' => ['view', 'create', 'edit', 'delete', 'approve']],
+            'purchasesquotations' => ['label' => 'Supplier quotations', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel']],
             'purchasesorders'   => ['label' => 'Orders', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel']],
             'purchasesreceipts' => ['label' => 'Receipts', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel']],
             'purchasesinvoices' => ['label' => 'Invoices', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel', 'payment']],
