@@ -18,12 +18,11 @@ trait StockHelper
             ]
         );
 
+        // increment / decrement run in SQL, so simultaneous updates cannot overwrite each other
         if ($type === 'in') {
-            $stock->quantity += $qty;
+            $stock->increment('quantity', $qty);
         } else {
-            $stock->quantity -= $qty;
+            $stock->decrement('quantity', $qty);
         }
-
-        $stock->save();
     }
 }

@@ -11,6 +11,7 @@ use App\Models\Sales\SaleInvoice;
 use App\Models\Sales\SaleOrder;
 use App\Models\Sales\SaleReturn;
 use App\Models\Sales\SaleReturnLine;
+use App\Traits\StockHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +21,8 @@ use Illuminate\Validation\ValidationException;
 
 class SaleReturnController extends Controller
 {
+    use StockHelper;
+
     /**
      * Values written in the stock movement "type" column.
      * Change them if your StockMovement uses other values (e.g. 'IN' / 'OUT').
@@ -489,25 +492,7 @@ class SaleReturnController extends Controller
             $movement->forceFill(Arr::only($attributes, $columns));
             $return->stockMovements()->save($movement); // sets source_type / source_id
 
-            $this->applyStockBalance(
-                (int) $line->product_id,
-                (int) $return->warehouse_id,
-                $reverse ? -(float) $line->quantity : (float) $line->quantity
-            );
+            $this->updateStock($line->product_id, $return->warehouse_id, (float) $line->quantity, $type);
         }
-    }
-
-    /**
-     * Hook for apps that keep a stock balance table (e.g. `stocks`, `product_warehouse`)
-     * in addition to the movements journal. Mirror what your delivery validation does.
-     * Does nothing by default (stock = sum of movements).
-     */
-    private function applyStockBalance(int $productId, int $warehouseId, float $delta): void
-    {
-        // Example:
-        // \App\Models\MasterData\Stock::updateOrCreate(
-        //     ['product_id' => $productId, 'warehouse_id' => $warehouseId],
-        //     []
-        // )->increment('quantity', $delta);
     }
 }

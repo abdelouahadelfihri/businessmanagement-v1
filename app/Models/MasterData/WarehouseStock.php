@@ -14,6 +14,10 @@ class WarehouseStock extends Model
         'quantity',
     ];
 
+    protected $casts = [
+        'quantity' => 'float',
+    ];
+
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class);

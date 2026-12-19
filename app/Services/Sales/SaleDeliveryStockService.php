@@ -4,6 +4,7 @@ namespace App\Services\Sales;
 
 use App\Models\MasterData\StockMovement;
 use App\Models\Sales\SaleDelivery;
+use App\Traits\StockHelper;
 use DomainException;
 
 /**
@@ -13,6 +14,7 @@ use DomainException;
  *  - cancelling a validated delivery → one "in" movement per original "out" (stock comes back)
  *
  * Movements are never deleted, so the stock history stays auditable.
+ * Every movement also updates the warehouse_stocks balance shown in Products and Warehouses.
  *
  * !!! ADAPT HERE if your stock_movements table differs !!!
  * I could not see your StockMovement model, so these are assumptions:
@@ -24,6 +26,8 @@ use DomainException;
  */
 class SaleDeliveryStockService
 {
+    use StockHelper;
+
     private const TYPE_IN = 'in';
     private const TYPE_OUT = 'out';
 
@@ -125,6 +129,8 @@ class SaleDeliveryStockService
         // make() on the morph relation fills source_type / source_id
         $movement = $delivery->stockMovements()->make();
         $movement->forceFill($attributes)->save();
+
+        $this->updateStock($productId, $attributes[self::COL['warehouse']], $qty, $type);
     }
 
     private function fmt(float $v): string
