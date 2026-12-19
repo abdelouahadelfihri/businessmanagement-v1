@@ -23,6 +23,22 @@ class StockMovement extends Model
         'source_id'
     ];
 
+    protected $casts = [
+        'date' => 'date',
+    ];
+
+    /** Entered by hand, not created by a document. */
+    public function isManual(): bool
+    {
+        return $this->source_type === null && in_array($this->type, ['in', 'out'], true);
+    }
+
+    /** Effect on the stock: positive when goods come in, negative when they leave. */
+    public function signedQuantity(): float
+    {
+        return in_array($this->type, ['out', 'transfer_out'], true) ? -(float) $this->quantity : (float) $this->quantity;
+    }
+
     public function product()
     {
         return $this->belongsTo(Product::class);

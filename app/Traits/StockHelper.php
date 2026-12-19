@@ -25,4 +25,16 @@ trait StockHelper
             $stock->decrement('quantity', $qty);
         }
     }
+
+    /**
+     * Quantity on hand, with the balance row locked until the transaction ends so
+     * two operations cannot both take the last units. Call inside a DB transaction.
+     */
+    public function lockedStock($productId, $warehouseId): float
+    {
+        return (float) WarehouseStock::where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->lockForUpdate()
+            ->value('quantity');
+    }
 }

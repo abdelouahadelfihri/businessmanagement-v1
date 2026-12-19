@@ -34,8 +34,6 @@ return [
         'store'          => 'create',
         'ajaxStore'      => 'create',
         'from_quotation' => 'create',
-        'transfer_form'  => 'create',
-        'transfer'       => 'create',
         'defaults'       => 'create',
         'default'        => 'edit',
         'edit'           => 'edit',
@@ -63,9 +61,6 @@ return [
 
     // Route-name module segment => permission module, when they differ.
     'module_aliases' => [
-        'stock-movements' => 'stocksmovements',
-        'stocksmovements.transfer_form' => 'transfers',
-        'stocksmovements.transfer' => 'transfers',
     ],
 
     // Routes that need any one of the listed permissions.
@@ -113,7 +108,7 @@ return [
             'locations'       => ['label' => 'Locations', 'actions' => ['view', 'create', 'edit', 'delete']],
             'stock'           => ['label' => 'Stock levels', 'actions' => ['view']],
             'stocksmovements' => ['label' => 'Stock movements', 'actions' => ['view', 'create', 'edit', 'delete']],
-            'transfers'       => ['label' => 'Transfers', 'actions' => ['view', 'create', 'edit', 'delete']],
+            'transfers'       => ['label' => 'Transfers', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel']],
         ],
         'Administration' => [
             'users' => ['label' => 'Users', 'actions' => ['view', 'create', 'edit', 'delete']],

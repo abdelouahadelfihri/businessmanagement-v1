@@ -112,7 +112,10 @@ Route::middleware(['web', 'auth', 'active', 'permission'])->group(function () {
         Route::post('warehouses/{warehouse}/default', [WarehouseController::class, 'makeDefault'])->name('warehouses.default');
         Route::resource('warehouses', WarehouseController::class);
         Route::resource('locations', LocationController::class);
-        Route::resource('stocksmovements', StockMovementController::class);
+        Route::resource('stocksmovements', StockMovementController::class)
+            ->except('show')->parameters(['stocksmovements' => 'movement']);
+        Route::post('transfers/{transfer}/complete', [TransferController::class, 'complete'])->name('transfers.complete');
+        Route::post('transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->name('transfers.cancel');
         Route::resource('transfers', TransferController::class);
 
     });
@@ -314,15 +317,6 @@ Route::middleware(['web', 'auth', 'active', 'permission'])->group(function () {
                 ]);
 
     });
-
-    Route::get('/stock/transfer', [StockMovementController::class, 'transferForm'])
-        ->name('stocksmovements.transfer_form');
-
-    Route::post('/stock/transfer', [StockMovementController::class, 'transfer'])
-        ->name('stocksmovements.transfer');
-
-    Route::resource('stock-movements', StockMovementController::class)
-        ->except(['show', 'destroy']);
 
     // AJAX routes for modal add
     Route::post('suppliers/ajax-store', [SupplierController::class, 'ajaxStore'])->name('suppliers.ajaxStore');

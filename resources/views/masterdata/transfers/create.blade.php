@@ -1,98 +1,16 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
-    <h1>Create Transfer</h1>
+    <div class="container mt-4">
+        <h1 class="mb-4">New Transfer</h1>
 
-    <form action="{{ route('transfers.store') }}" method="POST">
-        @csrf
-
-        <div class="mb-3">
-            <label>From Warehouse</label>
-            <select name="from_warehouse_id" class="form-control" required>
-                @foreach(App\Models\MasterData\Warehouse::all() as $w)
-                <option value="{{ $w->id }}">{{ $w->name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div class="mb-3">
-            <label>To Warehouse</label>
-            <select name="to_warehouse_id" class="form-control" required>
-                @foreach(App\Models\MasterData\Warehouse::all() as $w)
-                <option value="{{ $w->id }}">{{ $w->name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <h4>Products</h4>
-        <table class="table" id="lines-table">
-            <thead>
-                <tr>
-                    <th>Product</th>
-                    <th>Quantity</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-
-        <button type="button" class="btn btn-secondary" id="add-line">Add Product</button>
-        <button type="submit" class="btn btn-primary">Save Transfer</button>
-    </form>
-</div>
-
-<!-- Product Modal -->
-<div class="modal fade" id="productModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header"><h5>Select Product</h5></div>
-            <div class="modal-body">
-                <table class="table table-bordered" id="product-list">
-                    <thead>
-                        <tr><th>ID</th><th>Name</th><th>Action</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach(App\Models\MasterData\Product::all() as $product)
-                        <tr>
-                            <td>{{ $product->id }}</td>
-                            <td>{{ $product->name }}</td>
-                            <td><button type="button" class="btn btn-sm btn-success select-product" data-id="{{ $product->id }}" data-name="{{ $product->name }}">Select</button></td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <form method="POST" action="{{ route('masterdata.transfers.store') }}">
+            @csrf
+            @include('masterdata.transfers._form')
+        </form>
     </div>
-</div>
-
-<script>
-let lineCount = 0;
-
-document.getElementById('add-line').addEventListener('click', function() {
-    $('#productModal').modal('show');
-});
-
-$(document).on('click', '.select-product', function() {
-    const id = $(this).data('id');
-    const name = $(this).data('name');
-    const row = `
-        <tr>
-            <td>
-                <input type="hidden" name="lines[${lineCount}][product_id]" value="${id}">
-                ${name}
-            </td>
-            <td><input type="number" name="lines[${lineCount}][quantity]" class="form-control" min="1" required></td>
-            <td><button type="button" class="btn btn-danger remove-line">Remove</button></td>
-        </tr>`;
-    $('#lines-table tbody').append(row);
-    lineCount++;
-    $('#productModal').modal('hide');
-});
-
-$(document).on('click', '.remove-line', function() {
-    $(this).closest('tr').remove();
-});
-</script>
 @endsection
+
+@push('styles')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+@endpush

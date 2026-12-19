@@ -47,8 +47,9 @@ class SaleDeliveryStockService
             ->where(self::COL['product'], $productId)
             ->where(self::COL['warehouse'], $warehouseId);
 
-        $in = (clone $base)->where(self::COL['type'], self::TYPE_IN)->sum(self::COL['quantity']);
-        $out = (clone $base)->where(self::COL['type'], self::TYPE_OUT)->sum(self::COL['quantity']);
+        // transfers between warehouses count too
+        $in = (clone $base)->whereIn(self::COL['type'], [self::TYPE_IN, 'transfer_in'])->sum(self::COL['quantity']);
+        $out = (clone $base)->whereIn(self::COL['type'], [self::TYPE_OUT, 'transfer_out'])->sum(self::COL['quantity']);
 
         return (float) $in - (float) $out;
     }

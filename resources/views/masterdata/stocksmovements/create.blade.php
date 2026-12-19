@@ -1,91 +1,72 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
-    <h3 class="mb-3">Add Stock Movement</h3>
+    <div class="container mt-4">
+        <h1 class="mb-4">New Stock Movement</h1>
 
-    <form action="{{ route('stocksmovements.store') }}" method="POST">
-        @csrf
-
-        <!-- Product -->
-        <div class="mb-3">
-            <label>Product</label>
-            <div class="input-group">
-                <input id="product_name" class="form-control" placeholder="Select product" readonly required>
-                <input type="hidden" name="product_id" id="product_id" required>
-                <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#productModal">
-                    Pick Product
-                </button>
+        @if($errors->any())
+            <div class="alert alert-danger">
+                <ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>
-            <small class="form-text text-muted">Select the product for which stock is being updated.</small>
-        </div>
+        @endif
 
-        <!-- Warehouse (Destination) -->
-        <div class="mb-3">
-            <label>Warehouse (Destination)</label>
-            <div class="input-group">
-                <input id="warehouse_name" class="form-control" placeholder="Select warehouse" readonly required>
-                <input type="hidden" name="warehouse_id" id="warehouse_id" required>
-                <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#warehouseModal">
-                    Pick Warehouse
-                </button>
+        <form action="{{ route('masterdata.stocksmovements.store') }}" method="POST">
+            @csrf
+            <div class="card shadow-sm mb-3">
+                <div class="card-body row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="product_id">Product *</label>
+                        <select name="product_id" id="product_id" class="form-select" required>
+                            <option value="">Select a product</option>
+                            @foreach($products as $product)
+                                <option value="{{ $product->id }}" @selected(old('product_id') == $product->id)>{{ $product->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="warehouse_id">Warehouse *</label>
+                        <select name="warehouse_id" id="warehouse_id" class="form-select" required>
+                            <option value="">Select a warehouse</option>
+                            @foreach($warehouses as $warehouse)
+                                <option value="{{ $warehouse->id }}" @selected(old('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="type">Type *</label>
+                        <select name="type" id="type" class="form-select" required>
+                            <option value="in" @selected(old('type') === 'in')>In: add to the stock</option>
+                            <option value="out" @selected(old('type') === 'out')>Out: remove from the stock</option>
+                            <option value="count" @selected(old('type') === 'count')>Stock count: set the real quantity</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="quantity">Quantity *</label>
+                        <input type="number" name="quantity" id="quantity" class="form-control" step="0.001" min="0" value="{{ old('quantity') }}" required>
+                        <small class="text-muted">For a stock count, enter what you counted.</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="date">Date *</label>
+                        <input type="date" name="date" id="date" class="form-control" value="{{ old('date', date('Y-m-d')) }}" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="reason">Reason</label>
+                        <input type="text" name="reason" id="reason" class="form-control" maxlength="200" value="{{ old('reason') }}"
+                            placeholder="e.g. Opening stock, damaged goods, loss">
+                    </div>
+                </div>
             </div>
-            <small class="form-text text-muted">
-                The warehouse receiving or adjusting the stock. For transfers, this is the warehouse where the stock will arrive.
-            </small>
-        </div>
 
-        <!-- Source Warehouse -->
-        <div class="mb-3">
-            <label>Source Warehouse</label>
-            <div class="input-group">
-                <input id="source_warehouse_name" class="form-control" placeholder="Select source warehouse (optional)" readonly>
-                <input type="hidden" name="source_warehouse_id" id="source_warehouse_id">
-                <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#sourceWarehouseModal">
-                    Pick Source
-                </button>
+            <div class="d-flex gap-2 mb-5">
+                <button class="btn btn-success"><i class="bi bi-save"></i> Save</button>
+                @canroute('masterdata.stocksmovements.index')
+                <a href="{{ route('masterdata.stocksmovements.index') }}" class="btn btn-outline-secondary">Cancel</a>
+                @endcanroute
             </div>
-            <small class="form-text text-muted">
-                Only used for transfers — the warehouse sending the items. Leave empty unless you selected Transfer.
-            </small>
-        </div>
-
-        <!-- Movement Type -->
-        <div class="mb-3">
-            <label>Type</label>
-            <select name="type" class="form-control" required>
-                <option value="in">IN (Stock Increase)</option>
-                <option value="out">OUT (Stock Decrease)</option>
-                <option value="transfer_in">Transfer IN (Receiving)</option>
-                <option value="transfer_out">Transfer OUT (Sending)</option>
-                <option value="adjustment">Adjustment (Manual Correction)</option>
-            </select>
-            <small class="form-text text-muted">
-                Choose the reason for this movement — transfers require both source and destination warehouses.
-            </small>
-        </div>
-
-        <!-- Quantity -->
-        <div class="mb-3">
-            <label>Quantity</label>
-            <input type="number" name="quantity" class="form-control" step="0.01" required>
-        </div>
-
-        <!-- Reason -->
-        <div class="mb-3">
-            <label>Reason</label>
-            <input type="text" name="reason" class="form-control" placeholder="Ex: New shipment, damage, cost adjustment...">
-        </div>
-
-        <!-- Date -->
-        <div class="mb-3">
-            <label>Date</label>
-            <input type="date" name="date" class="form-control" value="{{ date('Y-m-d') }}" required>
-        </div>
-
-        <button class="btn btn-success">Save</button>
-    </form>
-</div>
-@include('modals.supplier-picker')
-@include('modals.supplier-picker')
+        </form>
+    </div>
 @endsection
+
+@push('styles')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+@endpush

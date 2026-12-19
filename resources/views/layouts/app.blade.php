@@ -711,7 +711,7 @@
                 @endcananyroute
 
                 <!-- Inventories -->
-                @cananyroute('masterdata.customers.index', 'masterdata.customers.create', 'masterdata.suppliers.index', 'masterdata.suppliers.create', 'masterdata.products.index', 'masterdata.products.create', 'masterdata.categories.index', 'masterdata.categories.create', 'masterdata.units.index', 'masterdata.units.create', 'masterdata.warehouses.index', 'masterdata.warehouses.create', 'masterdata.locations.index', 'masterdata.locations.create', 'masterdata.stocksmovements.index')
+                @cananyroute('masterdata.customers.index', 'masterdata.customers.create', 'masterdata.suppliers.index', 'masterdata.suppliers.create', 'masterdata.products.index', 'masterdata.products.create', 'masterdata.categories.index', 'masterdata.categories.create', 'masterdata.units.index', 'masterdata.units.create', 'masterdata.warehouses.index', 'masterdata.warehouses.create', 'masterdata.locations.index', 'masterdata.locations.create', 'masterdata.stocksmovements.index', 'masterdata.stocksmovements.create', 'masterdata.transfers.index', 'masterdata.transfers.create')
                 <li>
                     <a class="nav-link" data-bs-toggle="collapse" href="#masterDataMenu">
                         <i class="bi bi-box-seam"></i>
@@ -944,7 +944,7 @@
                                 </div>
                             </li>
                             @endcananyroute
-                            @cananyroute('masterdata.stocksmovements.index')
+                            @cananyroute('masterdata.stocksmovements.index', 'masterdata.stocksmovements.create')
                             <li>
                                 <a class="nav-link" data-bs-toggle="collapse" href="#stocksMovementsMenu">
                                     <i class="bi bi-file-earmark-text"></i>
@@ -958,6 +958,48 @@
                                             <a class="nav-link" href="{{ route('masterdata.stocksmovements.index') }}">
                                                 <i class="bi bi-list-ul"></i>
                                                 <span>List</span>
+                                            </a>
+                                            @endcanroute
+                                        </li>
+                                        @endcananyroute
+                                        @cananyroute('masterdata.stocksmovements.create')
+                                        <li>
+                                            @canroute('masterdata.stocksmovements.create')
+                                            <a class="nav-link" href="{{ route('masterdata.stocksmovements.create') }}">
+                                                <i class="bi bi-plus-circle"></i>
+                                                <span>Add</span>
+                                            </a>
+                                            @endcanroute
+                                        </li>
+                                        @endcananyroute
+                                    </ul>
+                                </div>
+                            </li>
+                            @endcananyroute
+                            @cananyroute('masterdata.transfers.index', 'masterdata.transfers.create')
+                            <li>
+                                <a class="nav-link" data-bs-toggle="collapse" href="#transfersMenu">
+                                    <i class="bi bi-arrow-left-right"></i>
+                                    <span>Transfers</span>
+                                </a>
+                                <div class="collapse" id="transfersMenu">
+                                    <ul class="nav flex-column submenu">
+                                        @cananyroute('masterdata.transfers.index')
+                                        <li>
+                                            @canroute('masterdata.transfers.index')
+                                            <a class="nav-link" href="{{ route('masterdata.transfers.index') }}">
+                                                <i class="bi bi-list-ul"></i>
+                                                <span>List</span>
+                                            </a>
+                                            @endcanroute
+                                        </li>
+                                        @endcananyroute
+                                        @cananyroute('masterdata.transfers.create')
+                                        <li>
+                                            @canroute('masterdata.transfers.create')
+                                            <a class="nav-link" href="{{ route('masterdata.transfers.create') }}">
+                                                <i class="bi bi-plus-circle"></i>
+                                                <span>Add</span>
                                             </a>
                                             @endcanroute
                                         </li>
