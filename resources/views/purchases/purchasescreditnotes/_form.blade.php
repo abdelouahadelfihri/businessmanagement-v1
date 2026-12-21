@@ -48,8 +48,8 @@
                 <input type="text" name="currency" class="form-control" value="{{ $note->currency }}" readonly>
             @else
                 <select name="currency" class="form-select" required>
-                    @foreach(\App\Models\Purchases\PurchaseCreditNote::CURRENCIES as $currency)
-                        <option value="{{ $currency }}" @selected($val('currency', 'MAD') === $currency)>{{ $currency }}</option>
+                    @foreach(\App\Support\Settings::currencies() as $currency)
+                        <option value="{{ $currency }}" @selected($val('currency', \App\Support\Settings::defaultCurrency()) === $currency)>{{ $currency }}</option>
                     @endforeach
                 </select>
             @endif

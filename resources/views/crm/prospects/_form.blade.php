@@ -99,8 +99,8 @@
                 <input type="number" name="estimated_value" min="0" step="0.01" class="form-control {{ $err('estimated_value') }}"
                     value="{{ $val('estimated_value', 0) }}">
                 <select name="currency" class="form-select flex-grow-0 w-auto {{ $err('currency') }}">
-                    @foreach(\App\Models\CRM\Prospect::CURRENCIES as $cur)
-                        <option value="{{ $cur }}" @selected($val('currency', 'MAD') === $cur)>{{ $cur }}</option>
+                    @foreach(\App\Support\Settings::currencies() as $cur)
+                        <option value="{{ $cur }}" @selected($val('currency', \App\Support\Settings::defaultCurrency()) === $cur)>{{ $cur }}</option>
                     @endforeach
                 </select>
             </div>

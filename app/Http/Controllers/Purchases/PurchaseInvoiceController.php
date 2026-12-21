@@ -12,6 +12,7 @@ use App\Models\Purchases\PurchaseInvoiceLine;
 use App\Models\Purchases\PurchaseOrder;
 use App\Models\Purchases\PurchaseReceipt;
 use App\Traits\StockHelper;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -285,7 +286,7 @@ class PurchaseInvoiceController extends Controller
             'date'                    => ['required', 'date'],
             'due_date'                => ['nullable', 'date', 'after_or_equal:date'],
             'payment_terms'           => ['nullable', 'string', 'max:150'],
-            'currency'                => ['required', Rule::in(['MAD', 'EUR', 'USD'])],
+            'currency'                => ['required', Rule::in(Settings::currencies())],
             'discount_amount'         => ['nullable', 'numeric', 'min:0'],
             'shipping_cost'           => ['nullable', 'numeric', 'min:0'],
             'notes'                   => ['nullable', 'string'],

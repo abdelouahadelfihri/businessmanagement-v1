@@ -19,7 +19,7 @@
                 @endif
             </h1>
 
-            <div class="d-flex gap-2">
+            <div class="d-flex gap-2 d-print-none">
                 @if($inv->status === 'draft')
                     @canroute('sales.salesinvoices.edit')
                     <a href="{{ route('sales.salesinvoices.edit', $inv) }}" class="btn btn-warning">
@@ -141,8 +141,8 @@
                     <div class="card-body">
                         <h6 class="fw-semibold">Notes</h6>
                         <p class="text-muted">{{ $inv->notes ?: '—' }}</p>
-                        <h6 class="fw-semibold">Internal notes</h6>
-                        <p class="text-muted mb-0">{{ $inv->internal_notes ?: '—' }}</p>
+                        <h6 class="fw-semibold d-print-none">Internal notes</h6>
+                        <p class="text-muted mb-0 d-print-none">{{ $inv->internal_notes ?: '—' }}</p>
                     </div>
                 </div>
             </div>

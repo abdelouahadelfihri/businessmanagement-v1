@@ -13,7 +13,7 @@
                 <span class="badge bg-{{ $statusColors[$q->status] ?? 'secondary' }} fs-6 align-middle">{{ ucfirst($q->status) }}</span>
             </h1>
 
-            <div class="d-flex gap-2">
+            <div class="d-flex gap-2 d-print-none">
                 @if($q->status === 'draft')
                     @canroute('sales.salesquotations.edit')
                     <a href="{{ route('sales.salesquotations.edit', $q) }}" class="btn btn-warning">
@@ -39,6 +39,8 @@
                     </form>
                     @endcanroute
                 @endif
+
+                <button type="button" class="btn btn-outline-dark" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
 
                 @if(in_array($q->status, ['draft', 'sent']))
                     @canroute('sales.salesquotations.cancel')
@@ -147,8 +149,8 @@
                         <p class="text-muted">{{ $q->notes ?: '—' }}</p>
                         <h6 class="fw-semibold">Terms &amp; conditions</h6>
                         <p class="text-muted">{{ $q->terms_conditions ?: '—' }}</p>
-                        <h6 class="fw-semibold">Internal notes</h6>
-                        <p class="text-muted mb-0">{{ $q->internal_notes ?: '—' }}</p>
+                        <h6 class="fw-semibold d-print-none">Internal notes</h6>
+                        <p class="text-muted mb-0 d-print-none">{{ $q->internal_notes ?: '—' }}</p>
                     </div>
                 </div>
             </div>

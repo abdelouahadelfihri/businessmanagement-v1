@@ -1,6 +1,7 @@
 @php
     $saleQuotation = $saleQuotation ?? null;
     $prefill = $prefill ?? [];
+    $fresh = ! $saleQuotation; // default notes never come back on an existing quotation
 
     $val = function ($field, $default = null) use ($saleQuotation, $prefill) {
         $v = old($field, optional($saleQuotation)->$field ?? ($prefill[$field] ?? $default));
@@ -14,7 +15,7 @@
         'unit' => '',
         'price' => 0,
         'discount_percent' => 0,
-        'tax_rate' => 20,
+        'tax_rate' => \App\Support\Settings::defaultTaxRate(),
     ];
 
     $lines = old(
@@ -66,8 +67,8 @@
         <div class="col-md-4">
             <label class="form-label">Currency *</label>
             <select name="currency" class="form-select" required>
-                @foreach(['MAD', 'EUR', 'USD'] as $cur)
-                    <option value="{{ $cur }}" @selected($val('currency', 'MAD') === $cur)>{{ $cur }}</option>
+                @foreach(\App\Support\Settings::currencies() as $cur)
+                    <option value="{{ $cur }}" @selected($val('currency', \App\Support\Settings::defaultCurrency()) === $cur)>{{ $cur }}</option>
                 @endforeach
             </select>
         </div>
@@ -81,7 +82,7 @@
         <div class="col-md-3">
             <label class="form-label">Valid until</label>
             <input type="date" name="valid_until" class="form-control"
-                value="{{ $val('valid_until', now()->addDays(30)->format('Y-m-d')) }}">
+                value="{{ $val('valid_until', now()->addDays(\App\Support\Settings::get('sales.quotation_validity_days'))->format('Y-m-d')) }}">
         </div>
 
         <div class="col-md-3">
@@ -133,12 +134,12 @@
             <div class="card-body row g-3">
                 <div class="col-12">
                     <label class="form-label">Notes (visible to the customer)</label>
-                    <textarea name="notes" class="form-control" rows="2">{{ $val('notes') }}</textarea>
+                    <textarea name="notes" class="form-control" rows="2">{{ $val('notes', $fresh ? \App\Support\Settings::get('sales.notes') : null) }}</textarea>
                 </div>
                 <div class="col-12">
                     <label class="form-label">Terms &amp; conditions</label>
                     <textarea name="terms_conditions" class="form-control"
-                        rows="2">{{ $val('terms_conditions') }}</textarea>
+                        rows="2">{{ $val('terms_conditions', $fresh ? \App\Support\Settings::get('sales.terms') : null) }}</textarea>
                 </div>
                 <div class="col-12">
                     <label class="form-label">Internal notes</label>
@@ -299,7 +300,7 @@
             });
 
             document.getElementById('addLine').addEventListener('click', () =>
-                addLine({ quantity: 1, price: 0, discount_percent: 0, tax_rate: 20 }));
+                addLine({ quantity: 1, price: 0, discount_percent: 0, tax_rate: @json(\App\Support\Settings::defaultTaxRate()) }));
             document.getElementById('discount_amount').addEventListener('input', recalc);
             document.getElementById('shipping_cost').addEventListener('input', recalc);
 

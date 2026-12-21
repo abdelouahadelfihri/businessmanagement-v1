@@ -5,6 +5,7 @@ namespace App\Http\Controllers\MasterData;
 use App\Http\Controllers\Controller;
 use App\Models\CRM\Contact;
 use App\Models\MasterData\Customer;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -109,7 +110,10 @@ class CustomerController extends Controller
             'phone' => 'nullable|string|max:30',
         ]);
 
-        return response()->json(Customer::create($data));
+        return response()->json(Customer::create($data + [
+            'currency' => Settings::defaultCurrency(),
+            'payment_terms_days' => Settings::get('sales.invoice_due_days'),
+        ]));
     }
 
     private function validated(Request $request, ?Customer $customer = null): array
@@ -138,7 +142,7 @@ class CustomerController extends Controller
             'payment_terms_days' => 'required|integer|min:0|max:365',
             'credit_limit' => 'nullable|numeric|min:0',
             'discount_percent' => 'nullable|numeric|min:0|max:100',
-            'currency' => ['required', Rule::in(Customer::CURRENCIES)],
+            'currency' => ['required', Rule::in(Settings::currencies())],
 
             'notes' => 'nullable|string|max:5000',
         ];

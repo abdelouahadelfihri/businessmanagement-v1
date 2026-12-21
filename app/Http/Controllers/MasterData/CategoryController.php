@@ -5,6 +5,7 @@ namespace App\Http\Controllers\MasterData;
 use App\Http\Controllers\Controller;
 use App\Models\MasterData\Category;
 use App\Models\MasterData\Product;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -131,7 +132,7 @@ class CategoryController extends Controller
             'description' => 'nullable|string|max:1000',
             'color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'icon' => ['required', Rule::in(Category::ICONS)],
-            'default_tax_rate' => ['nullable', Rule::in(\App\Models\MasterData\Product::TAX_RATES)],
+            'default_tax_rate' => ['nullable', Rule::in(Settings::taxRates())],
             'sort_order' => 'nullable|integer|min:0|max:9999',
         ], [
             'parent_id.not_in' => 'A category cannot be placed under itself or one of its sub-categories.',

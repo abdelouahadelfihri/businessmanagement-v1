@@ -57,7 +57,7 @@
                     <label class="form-label">Default VAT rate</label>
                     <select name="default_tax_rate" class="form-select {{ $err('default_tax_rate') }}">
                         <option value="">— Not set —</option>
-                        @foreach(\App\Models\MasterData\Product::TAX_RATES as $rate)
+                        @foreach(\App\Support\Settings::taxRates() as $rate)
                             <option value="{{ $rate }}" @selected($val('default_tax_rate') !== null && (float) $val('default_tax_rate') == $rate)>{{ $rate }} %</option>
                         @endforeach
                     </select>

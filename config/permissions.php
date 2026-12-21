@@ -79,6 +79,7 @@ return [
         'profile.edit',
         'profile.update',
         'profile.password',
+        'company.logo',
     ],
 
     // Modules grouped as in the sidebar, with the actions that apply.
@@ -118,6 +119,7 @@ return [
         'Administration' => [
             'users' => ['label' => 'Users', 'actions' => ['view', 'create', 'edit', 'delete']],
             'roles' => ['label' => 'Roles & permissions', 'actions' => ['view', 'create', 'edit', 'delete']],
+            'settings' => ['label' => 'Settings', 'actions' => ['view', 'edit']],
         ],
     ],
 ];

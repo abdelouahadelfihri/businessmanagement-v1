@@ -147,15 +147,15 @@
                     <label class="form-label">Payment terms *</label>
                     <div class="input-group">
                         <input type="number" name="payment_terms_days" min="0" max="365" step="1" required
-                            class="form-control {{ $err('payment_terms_days') }}" value="{{ $val('payment_terms_days', 30) }}">
+                            class="form-control {{ $err('payment_terms_days') }}" value="{{ $val('payment_terms_days', \App\Support\Settings::get('sales.invoice_due_days')) }}">
                         <span class="input-group-text">days</span>
                     </div>
                 </div>
                 <div class="col-sm-6">
                     <label class="form-label">Currency *</label>
                     <select name="currency" class="form-select {{ $err('currency') }}" required>
-                        @foreach(\App\Models\MasterData\Customer::CURRENCIES as $cur)
-                            <option value="{{ $cur }}" @selected($val('currency', 'MAD') === $cur)>{{ $cur }}</option>
+                        @foreach(\App\Support\Settings::currencies() as $cur)
+                            <option value="{{ $cur }}" @selected($val('currency', \App\Support\Settings::defaultCurrency()) === $cur)>{{ $cur }}</option>
                         @endforeach
                     </select>
                 </div>

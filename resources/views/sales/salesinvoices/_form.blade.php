@@ -1,6 +1,7 @@
 @php
     $saleInvoice = $saleInvoice ?? null;
     $prefill = $prefill ?? [];
+    $fresh = ! $saleInvoice; // default notes never come back on an existing invoice
     $lines = $lines ?? [];
 
     $val = function ($field, $default = null) use ($saleInvoice, $prefill) {
@@ -147,7 +148,7 @@
             <div class="card-body row g-3">
                 <div class="col-12">
                     <label class="form-label">Notes (printed on the invoice)</label>
-                    <textarea name="notes" class="form-control" rows="2">{{ $val('notes') }}</textarea>
+                    <textarea name="notes" class="form-control" rows="2">{{ $val('notes', $fresh ? \App\Support\Settings::get('sales.notes') : null) }}</textarea>
                 </div>
                 <div class="col-12">
                     <label class="form-label">Internal notes</label>

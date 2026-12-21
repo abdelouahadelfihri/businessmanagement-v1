@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
 
 use App\Http\Controllers\CRM\ContactController;
@@ -87,7 +88,13 @@ Route::middleware(['web', 'auth', 'active', 'permission'])->group(function () {
         Route::resource('users', UserController::class);
 
         Route::resource('roles', RoleController::class);
+
+        Route::get('settings/{section?}', [SettingController::class, 'index'])
+            ->whereIn('section', array_keys(SettingController::SECTIONS))->name('settings.index');
+        Route::put('settings/{section}', [SettingController::class, 'update'])
+            ->whereIn('section', array_keys(SettingController::SECTIONS))->name('settings.update');
     });
+    Route::get('company-logo', [SettingController::class, 'logo'])->name('company.logo');
 
     /*
     |--------------------------------------------------------------------------

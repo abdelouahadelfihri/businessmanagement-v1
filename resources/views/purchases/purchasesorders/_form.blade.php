@@ -18,7 +18,7 @@
             'discount_percent' => (float) $l->discount_percent,
             'tax_rate' => (float) $l->tax_rate,
         ])->values()->all()
-        : [['product_id' => null, 'description' => '', 'quantity' => 1, 'unit' => '', 'unit_price' => 0, 'discount_percent' => 0, 'tax_rate' => 20]]
+        : [['product_id' => null, 'description' => '', 'quantity' => 1, 'unit' => '', 'unit_price' => 0, 'discount_percent' => 0, 'tax_rate' => \App\Support\Settings::defaultTaxRate()]]
     );
 @endphp
 
@@ -76,8 +76,8 @@
         <div class="col-md-2">
             <label class="form-label">Currency *</label>
             <select name="currency" class="form-select" required>
-                @foreach(['MAD', 'EUR', 'USD'] as $cur)
-                    <option value="{{ $cur }}" @selected($val('currency', 'MAD') === $cur)>{{ $cur }}</option>
+                @foreach(\App\Support\Settings::currencies() as $cur)
+                    <option value="{{ $cur }}" @selected($val('currency', \App\Support\Settings::defaultCurrency()) === $cur)>{{ $cur }}</option>
                 @endforeach
             </select>
         </div>
@@ -135,12 +135,12 @@
             <div class="card-body row g-3">
                 <div class="col-12">
                     <label class="form-label">Notes (visible to supplier)</label>
-                    <textarea name="notes" class="form-control" rows="2">{{ $val('notes') }}</textarea>
+                    <textarea name="notes" class="form-control" rows="2">{{ $val('notes', $purchaseOrder ? null : \App\Support\Settings::get('purchases.notes')) }}</textarea>
                 </div>
                 <div class="col-12">
                     <label class="form-label">Terms &amp; conditions</label>
                     <textarea name="terms_conditions" class="form-control"
-                        rows="2">{{ $val('terms_conditions') }}</textarea>
+                        rows="2">{{ $val('terms_conditions', $purchaseOrder ? null : \App\Support\Settings::get('purchases.terms')) }}</textarea>
                 </div>
                 <div class="col-12">
                     <label class="form-label">Internal notes</label>
@@ -287,7 +287,7 @@
             });
 
             document.getElementById('addLine').addEventListener('click', () =>
-                addLine({ quantity: 1, unit_price: 0, discount_percent: 0, tax_rate: 20 }));
+                addLine({ quantity: 1, unit_price: 0, discount_percent: 0, tax_rate: @json(\App\Support\Settings::defaultTaxRate()) }));
             document.getElementById('discount_amount').addEventListener('input', recalc);
             document.getElementById('shipping_cost').addEventListener('input', recalc);
 

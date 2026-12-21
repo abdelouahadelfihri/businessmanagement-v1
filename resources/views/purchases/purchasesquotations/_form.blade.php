@@ -41,7 +41,7 @@
         <div class="col-md-4">
             <label class="form-label" for="currency">Currency *</label>
             <select name="currency" id="currency" class="form-select" required>
-                @foreach(\App\Models\Purchases\PurchaseQuotation::CURRENCIES as $currency)
+                @foreach(\App\Support\Settings::currencies() as $currency)
                     <option value="{{ $currency }}" @selected($val('currency') === $currency)>{{ $currency }}</option>
                 @endforeach
             </select>

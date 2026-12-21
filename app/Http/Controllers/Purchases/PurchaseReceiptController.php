@@ -11,6 +11,7 @@ use App\Models\Purchases\PurchaseOrder;
 use App\Models\Purchases\PurchaseReceipt;
 use App\Models\Purchases\PurchaseReceiptLine;
 use App\Traits\StockHelper;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -215,7 +216,7 @@ class PurchaseReceiptController extends Controller
             'delivery_note_number' => ['nullable', 'string', 'max:100'],
             'carrier'              => ['nullable', 'string', 'max:150'],
             'tracking_number'      => ['nullable', 'string', 'max:150'],
-            'currency'             => ['required', Rule::in(['MAD', 'EUR', 'USD'])],
+            'currency'             => ['required', Rule::in(Settings::currencies())],
             'quality_status'       => ['required', Rule::in(array_keys(PurchaseReceipt::QUALITY_STATUSES))],
             'discount_amount'      => ['nullable', 'numeric', 'min:0'],
             'shipping_cost'        => ['nullable', 'numeric', 'min:0'],

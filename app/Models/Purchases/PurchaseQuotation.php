@@ -22,7 +22,6 @@ class PurchaseQuotation extends Model
         'cancelled' => 'danger',
     ];
 
-    public const CURRENCIES = ['MAD', 'EUR', 'USD'];
 
     protected $fillable = [
         'quotation_number', 'purchase_request_id', 'purchase_order_id', 'date', 'response_deadline', 'expected_date',

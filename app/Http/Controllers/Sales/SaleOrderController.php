@@ -7,6 +7,7 @@ use App\Models\MasterData\Customer;
 use App\Models\MasterData\Product;
 use App\Models\Sales\SaleOrder;
 use App\Models\Sales\SaleQuotation;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
@@ -239,7 +240,7 @@ class SaleOrderController extends Controller
             'customer_id' => ['required', Rule::exists((new Customer)->getTable(), 'id')],
             'quotation_id' => ['nullable', Rule::exists((new SaleQuotation)->getTable(), 'id')],
             'reference' => ['nullable', 'string', 'max:100'],
-            'currency' => ['required', Rule::in(['MAD', 'EUR', 'USD'])],
+            'currency' => ['required', Rule::in(Settings::currencies())],
             'date' => ['required', 'date'],
             'expected_delivery_date' => ['nullable', 'date', 'after_or_equal:date'],
             'payment_terms' => ['nullable', 'string', 'max:255'],

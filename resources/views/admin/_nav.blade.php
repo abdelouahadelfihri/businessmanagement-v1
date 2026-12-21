@@ -21,6 +21,13 @@
             </a>
         </li>
     @endcanroute
+    @canroute('admin.settings.index')
+        <li class="nav-item">
+            <a class="nav-link text-nowrap {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}" href="{{ route('admin.settings.index') }}">
+                <i class="bi bi-gear"></i> Settings
+            </a>
+        </li>
+    @endcanroute
 </ul>
 
 @if(session('success'))

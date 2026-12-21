@@ -55,7 +55,6 @@ class Prospect extends Model
         'other' => 'Other',
     ];
 
-    public const CURRENCIES = ['MAD', 'EUR', 'USD'];
 
     protected $fillable = [
         'code', 'type', 'name', 'industry',

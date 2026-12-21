@@ -17,6 +17,8 @@
             @endcanroute
         </div>
 
+        @include('partials.company-header')
+
         <div class="d-flex justify-content-between align-items-start mb-4">
             <div>
                 <h1 class="h3 mb-1">Request for quotation</h1>

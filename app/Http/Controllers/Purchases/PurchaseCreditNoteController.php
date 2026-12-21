@@ -8,6 +8,7 @@ use App\Models\MasterData\Supplier;
 use App\Models\Purchases\PurchaseCreditNote;
 use App\Models\Purchases\PurchaseInvoice;
 use App\Models\Purchases\PurchaseReturn;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +57,7 @@ class PurchaseCreditNoteController extends Controller
     /** Step 1: pick a return, an invoice or a supplier. Step 2: the form, prefilled from that choice. */
     public function create(Request $request)
     {
-        $note = new PurchaseCreditNote(['date' => today(), 'currency' => 'MAD']);
+        $note = new PurchaseCreditNote(['date' => today(), 'currency' => Settings::defaultCurrency()]);
         $lines = [];
 
         if ($request->filled('purchase_return_id')) {
@@ -348,7 +349,7 @@ class PurchaseCreditNoteController extends Controller
             'purchase_invoice_id' => 'nullable|integer',
             'supplier_credit_number' => 'nullable|string|max:100',
             'date' => 'required|date',
-            'currency' => ['required', Rule::in(PurchaseCreditNote::CURRENCIES)],
+            'currency' => ['required', Rule::in(Settings::currencies())],
             'reason_type' => ['required', Rule::in(array_keys(PurchaseCreditNote::REASONS))],
             'reason' => 'nullable|string|max:1000',
             'notes' => 'nullable|string|max:2000',

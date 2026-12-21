@@ -25,7 +25,6 @@ class Supplier extends Model
         'individual' => 'Individual',
     ];
 
-    public const CURRENCIES = ['MAD', 'EUR', 'USD'];
 
     public const PAYMENT_METHODS = PurchaseInvoice::PAYMENT_METHODS;
 

@@ -18,7 +18,7 @@
     <td><input type="number" step="0.01" min="0" max="100" name="items[{{ $i }}][discount_percent]"
             data-f="discount_percent" class="form-control form-control-sm" value="{{ $row['discount_percent'] ?? 0 }}"></td>
     <td><input type="number" step="0.01" min="0" max="100" name="items[{{ $i }}][tax_rate]" data-f="tax_rate"
-            class="form-control form-control-sm" value="{{ $row['tax_rate'] ?? 20 }}"></td>
+            class="form-control form-control-sm" value="{{ $row['tax_rate'] ?? \App\Support\Settings::defaultTaxRate() }}"></td>
     <td class="text-end line-total">0.00</td>
     <td class="text-center">
         <button type="button" class="btn btn-sm btn-outline-danger remove-line" title="Remove line"><i class="bi bi-trash"></i></button>

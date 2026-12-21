@@ -5,6 +5,7 @@ namespace App\Http\Controllers\MasterData;
 use App\Http\Controllers\Controller;
 use App\Models\CRM\Contact;
 use App\Models\MasterData\Supplier;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -116,7 +117,10 @@ class SupplierController extends Controller
             'address' => 'nullable|string|max:1000',
         ]);
 
-        return response()->json(Supplier::create($data)->fresh());
+        return response()->json(Supplier::create($data + [
+            'currency' => Settings::defaultCurrency(),
+            'payment_terms_days' => Settings::get('purchases.payment_days'),
+        ])->fresh());
     }
 
     private function validated(Request $request, ?Supplier $supplier = null): array
@@ -147,7 +151,7 @@ class SupplierController extends Controller
 
             'payment_terms_days' => 'required|integer|min:0|max:365',
             'payment_method' => ['required', Rule::in(array_keys(Supplier::PAYMENT_METHODS))],
-            'currency' => ['required', Rule::in(Supplier::CURRENCIES)],
+            'currency' => ['required', Rule::in(Settings::currencies())],
             'lead_time_days' => 'nullable|integer|min:0|max:365',
             'minimum_order' => 'nullable|numeric|min:0',
             'discount_percent' => 'nullable|numeric|min:0|max:100',

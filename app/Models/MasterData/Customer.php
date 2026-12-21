@@ -22,7 +22,6 @@ class Customer extends Model
         'individual' => 'Individual',
     ];
 
-    public const CURRENCIES = ['MAD', 'EUR', 'USD'];
 
     protected $fillable = [
         'code', 'type', 'name',

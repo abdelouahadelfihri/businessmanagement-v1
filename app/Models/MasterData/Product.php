@@ -20,7 +20,6 @@ class Product extends Model
         'service' => 'Service',
     ];
 
-    public const TAX_RATES = [0, 7, 10, 14, 20]; // Moroccan VAT rates
 
     protected $fillable = [
         'code', 'bar_code', 'type', 'name', 'description', 'brand',

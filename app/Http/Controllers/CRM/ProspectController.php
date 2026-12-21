@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CRM\Contact;
 use App\Models\CRM\Prospect;
 use App\Models\MasterData\Customer;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -53,7 +54,7 @@ class ProspectController extends Controller
 
     public function create()
     {
-        $prospect = new Prospect(['status' => 'new', 'probability' => 10, 'source' => 'other', 'currency' => 'MAD', 'country' => 'Morocco']);
+        $prospect = new Prospect(['status' => 'new', 'probability' => 10, 'source' => 'other', 'currency' => Settings::defaultCurrency(), 'country' => 'Morocco']);
 
         return view('crm.prospects.create', compact('prospect'));
     }
@@ -138,7 +139,7 @@ class ProspectController extends Controller
                 'city' => $prospect->city,
                 'country' => $prospect->country ?: 'Morocco',
                 'currency' => $prospect->currency,
-                'payment_terms_days' => 30,
+                'payment_terms_days' => Settings::get('sales.invoice_due_days'),
                 'notes' => trim("Converted from prospect {$prospect->code}.\n" . $prospect->notes),
                 'is_active' => true,
             ]);
@@ -181,7 +182,7 @@ class ProspectController extends Controller
             'source' => ['required', Rule::in(array_keys(Prospect::SOURCES))],
             'status' => ['required', Rule::in(array_keys(Prospect::STATUSES))],
             'estimated_value' => 'nullable|numeric|min:0',
-            'currency' => ['required', Rule::in(Prospect::CURRENCIES)],
+            'currency' => ['required', Rule::in(Settings::currencies())],
             'probability' => 'required|integer|min:0|max:100',
             'expected_close_date' => 'nullable|date',
             'next_follow_up_date' => 'nullable|date',

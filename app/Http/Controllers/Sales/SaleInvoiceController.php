@@ -7,6 +7,7 @@ use App\Models\MasterData\Customer;
 use App\Models\Sales\SaleInvoice;
 use App\Models\Sales\SaleOrder;
 use App\Models\Sales\SalesInvoiceLine;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -270,7 +271,7 @@ class SaleInvoiceController extends Controller
             'currency' => $order->currency,
             'payment_terms' => $order->payment_terms ?? null,
             'billing_address' => $order->billing_address ?? ($order->customer->address ?? null),
-            'due_date' => now()->addDays(30)->format('Y-m-d'),
+            'due_date' => now()->addDays(Settings::get('sales.invoice_due_days'))->format('Y-m-d'),
         ];
     }
 
@@ -423,7 +424,7 @@ class SaleInvoiceController extends Controller
         $invoice->issued_at = now();
 
         if (!$invoice->due_date) {
-            $invoice->due_date = $invoice->date->copy()->addDays(30);
+            $invoice->due_date = $invoice->date->copy()->addDays(Settings::get('sales.invoice_due_days'));
         }
 
         $invoice->save();

@@ -122,8 +122,8 @@
                 <div class="col-sm-6">
                     <label class="form-label">VAT rate *</label>
                     <select name="tax_rate" id="tax_rate" class="form-select {{ $err('tax_rate') }}" required>
-                        @foreach(\App\Models\MasterData\Product::TAX_RATES as $rate)
-                            <option value="{{ $rate }}" @selected((float) $val('tax_rate', 20) == $rate)>{{ $rate }} %</option>
+                        @foreach(\App\Support\Settings::taxRates() as $rate)
+                            <option value="{{ $rate }}" @selected((float) $val('tax_rate', \App\Support\Settings::defaultTaxRate()) == $rate)>{{ $rate }} %</option>
                         @endforeach
                     </select>
                 </div>

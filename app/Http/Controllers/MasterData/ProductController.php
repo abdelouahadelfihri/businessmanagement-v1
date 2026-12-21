@@ -8,6 +8,7 @@ use App\Models\MasterData\Product;
 use App\Models\MasterData\StockMovement;
 use App\Models\MasterData\Supplier;
 use App\Models\MasterData\Unit;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -120,7 +121,7 @@ class ProductController extends Controller
 
             'purchase_price' => 'nullable|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
-            'tax_rate' => ['required', 'numeric', Rule::in(Product::TAX_RATES)],
+            'tax_rate' => ['required', 'numeric', Rule::in(Settings::taxRates())],
 
             'reorder_level' => 'nullable|integer|min:0',
             'max_stock' => 'nullable|integer|min:0|gte:reorder_level',

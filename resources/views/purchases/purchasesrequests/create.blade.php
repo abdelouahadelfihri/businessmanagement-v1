@@ -83,7 +83,7 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Currency</label>
                             <input type="text" name="currency" class="form-control" maxlength="3"
-                                value="{{ old('currency', 'MAD') }}">
+                                value="{{ old('currency', \App\Support\Settings::defaultCurrency()) }}">
                         </div>
                     </div>
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MasterData\Customer;
 use App\Models\MasterData\Product;
 use App\Models\Sales\SaleQuotation;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -186,7 +187,7 @@ class SaleQuotationController extends Controller
             'valid_until'      => ['nullable', 'date', 'after_or_equal:date'],
             'payment_terms'    => ['nullable', 'string', 'max:150'],
             'delivery_terms'   => ['nullable', 'string', 'max:150'],
-            'currency'         => ['required', Rule::in(['MAD', 'EUR', 'USD'])],
+            'currency'         => ['required', Rule::in(Settings::currencies())],
             'discount_amount'  => ['nullable', 'numeric', 'min:0'],
             'shipping_cost'    => ['nullable', 'numeric', 'min:0'],
             'notes'            => ['nullable', 'string'],

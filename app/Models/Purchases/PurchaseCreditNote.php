@@ -32,7 +32,6 @@ class PurchaseCreditNote extends Model
         'other' => 'Other',
     ];
 
-    public const CURRENCIES = ['MAD', 'EUR', 'USD'];
 
     protected $fillable = [
         'credit_note_number', 'supplier_credit_number', 'supplier_id', 'purchase_return_id', 'purchase_invoice_id',

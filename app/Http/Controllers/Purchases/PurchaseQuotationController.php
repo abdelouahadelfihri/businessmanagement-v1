@@ -9,6 +9,7 @@ use App\Models\Purchases\PurchaseOrder;
 use App\Models\Purchases\PurchaseQuotation;
 use App\Models\Purchases\PurchaseQuotationOffer;
 use App\Models\Purchases\PurchaseRequest;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +50,7 @@ class PurchaseQuotationController extends Controller
     /** ?purchase_request_id= prefills the products from an approved request. */
     public function create(Request $request)
     {
-        $quotation = new PurchaseQuotation(['date' => today(), 'currency' => 'MAD']);
+        $quotation = new PurchaseQuotation(['date' => today(), 'currency' => Settings::defaultCurrency()]);
         $lines = [];
         $supplierIds = [];
 
@@ -58,7 +59,7 @@ class PurchaseQuotationController extends Controller
             $quotation->fill([
                 'purchase_request_id' => $source->id,
                 'expected_date' => $source->expected_date,
-                'currency' => in_array($source->currency, PurchaseQuotation::CURRENCIES, true) ? $source->currency : 'MAD',
+                'currency' => in_array($source->currency, Settings::currencies(), true) ? $source->currency : Settings::defaultCurrency(),
             ]);
             $lines = $source->lines->map(fn($l) => [
                 'product_id' => $l->product_id,
@@ -400,7 +401,7 @@ class PurchaseQuotationController extends Controller
             'date' => 'required|date',
             'response_deadline' => 'nullable|date|after_or_equal:date',
             'expected_date' => 'nullable|date|after_or_equal:date',
-            'currency' => ['required', Rule::in(PurchaseQuotation::CURRENCIES)],
+            'currency' => ['required', Rule::in(Settings::currencies())],
             'notes' => 'nullable|string|max:2000',
             'internal_notes' => 'nullable|string|max:2000',
             'suppliers' => 'required|array|min:1',

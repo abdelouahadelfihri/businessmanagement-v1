@@ -105,6 +105,12 @@
             white-space: nowrap;
             color: #000;
             text-decoration: none;
+            min-width: 0;
+        }
+
+        .app-brand img {
+            max-width: 40px;
+            max-height: 32px;
         }
 
         /* Toggle button */
@@ -201,6 +207,14 @@
             }
         }
 
+        /* Printed documents: only the content, on as many pages as it needs */
+        @media print {
+            html, body { height: auto; overflow: visible; }
+            .layout, .main { display: block; height: auto; }
+            .sidebar, .topbar { display: none !important; }
+            .content { padding: 0; overflow: visible; }
+        }
+
         /* Extra colours used by badges / buttons (Bootstrap has no purple / orange utilities) */
         .bg-purple { background-color: #7c4dff !important; color: #fff; }
         .bg-orange { background-color: #fd7e14 !important; color: #fff; }
@@ -233,8 +247,12 @@
             <!-- App header -->
             <div class="app-header">
                 <a href="{{ route('dashboard') }}" class="app-brand">
-                    <i class="bi bi-building"></i>
-                    <span>Business MS</span>
+                    @if($logoUrl = \App\Support\Settings::logoUrl())
+                        <img src="{{ $logoUrl }}" alt="">
+                    @else
+                        <i class="bi bi-building"></i>
+                    @endif
+                    <span class="text-truncate">{{ \App\Support\Settings::companyName() }}</span>
                 </a>
                 <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button>
             </div>
@@ -1046,7 +1064,7 @@
                 @endcananyroute
 
                 <!-- Administration -->
-                @cananyroute('admin.dashboard', 'admin.users.index', 'admin.roles.index')
+                @cananyroute('admin.dashboard', 'admin.users.index', 'admin.roles.index', 'admin.settings.index')
                 <li>
                     <a class="nav-link {{ request()->routeIs('admin.*') ? 'active-link' : '' }}" data-bs-toggle="collapse" href="#adminMenu">
                         <i class="bi bi-shield-lock"></i>
@@ -1078,6 +1096,14 @@
                                 </a>
                             </li>
                             @endcanroute
+                            @canroute('admin.settings.index')
+                            <li>
+                                <a class="nav-link {{ request()->routeIs('admin.settings.*') ? 'active-link' : '' }}" href="{{ route('admin.settings.index') }}">
+                                    <i class="bi bi-gear"></i>
+                                    <span>Settings</span>
+                                </a>
+                            </li>
+                            @endcanroute
                         </ul>
                     </div>
                 </li>
@@ -1099,8 +1125,12 @@
                     <i class="bi bi-list"></i>
                 </button>
                 <a href="{{ route('dashboard') }}" class="app-brand d-lg-none">
-                    <i class="bi bi-building"></i>
-                    <span>Business MS</span>
+                    @if($logoUrl = \App\Support\Settings::logoUrl())
+                        <img src="{{ $logoUrl }}" alt="">
+                    @else
+                        <i class="bi bi-building"></i>
+                    @endif
+                    <span class="text-truncate">{{ \App\Support\Settings::companyName() }}</span>
                 </a>
 
                 @auth
@@ -1134,6 +1164,7 @@
 
             <!-- CONTENT -->
             <main class="content">
+                <div class="container d-none d-print-block">@include('partials.company-header')</div>
                 @yield('content')
             </main>
         </div>

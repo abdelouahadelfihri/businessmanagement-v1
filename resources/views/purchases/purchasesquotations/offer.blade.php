@@ -56,7 +56,7 @@
                                             <td><input type="number" step="0.01" min="0" max="100" name="prices[{{ $line->id }}][discount_percent]" data-f="discount" aria-label="Discount"
                                                     class="form-control form-control-sm" value="{{ old("$key.discount_percent", $price ? (float) $price->discount_percent : 0) }}"></td>
                                             <td><input type="number" step="0.01" min="0" max="100" name="prices[{{ $line->id }}][tax_rate]" data-f="tax" aria-label="VAT"
-                                                    class="form-control form-control-sm" value="{{ old("$key.tax_rate", $price ? (float) $price->tax_rate : 20) }}"></td>
+                                                    class="form-control form-control-sm" value="{{ old("$key.tax_rate", $price ? (float) $price->tax_rate : \App\Support\Settings::defaultTaxRate()) }}"></td>
                                             <td class="text-end line-total">—</td>
                                         </tr>
                                     @endforeach

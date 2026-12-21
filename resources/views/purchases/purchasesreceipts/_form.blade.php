@@ -18,7 +18,7 @@
         'unit' => '',
         'unit_price' => 0,
         'discount_percent' => 0,
-        'tax_rate' => 20,
+        'tax_rate' => \App\Support\Settings::defaultTaxRate(),
         'batch_number' => '',
         'expiry_date' => '',
     ];
@@ -118,8 +118,8 @@
         <div class="col-md-3">
             <label class="form-label">Currency *</label>
             <select name="currency" class="form-select" required>
-                @foreach(['MAD', 'EUR', 'USD'] as $cur)
-                    <option value="{{ $cur }}" @selected($val('currency', 'MAD') === $cur)>{{ $cur }}</option>
+                @foreach(\App\Support\Settings::currencies() as $cur)
+                    <option value="{{ $cur }}" @selected($val('currency', \App\Support\Settings::defaultCurrency()) === $cur)>{{ $cur }}</option>
                 @endforeach
             </select>
         </div>
@@ -330,7 +330,7 @@
             });
 
             document.getElementById('addLine').addEventListener('click', () =>
-                addLine({ received_quantity: 1, rejected_quantity: 0, unit_price: 0, discount_percent: 0, tax_rate: 20 }));
+                addLine({ received_quantity: 1, rejected_quantity: 0, unit_price: 0, discount_percent: 0, tax_rate: @json(\App\Support\Settings::defaultTaxRate()) }));
             document.getElementById('discount_amount').addEventListener('input', recalc);
             document.getElementById('shipping_cost').addEventListener('input', recalc);
 
