@@ -2,6 +2,7 @@
     Order figures (one line per currency) and the full order list of a customer or supplier.
     Expects $orders (paginator), $totals (orderTotals()), $title, $excluded, $route,
     $number / $date / $amount (column names), $labels and $colors (by status).
+    With $allUrl (edit pages) only the latest orders are shown and links open in a new tab, so nothing typed is lost.
 --}}
 @php $money = fn($v) => number_format((float) $v, 2); @endphp
 
@@ -38,7 +39,7 @@
             <tbody>
                 @forelse($orders as $order)
                     <tr>
-                        <td>@canroute($route)<a href="{{ route($route, $order) }}">{{ $order->$number }}</a>@else{{ $order->$number }}@endcanroute</td>
+                        <td>@canroute($route)<a href="{{ route($route, $order) }}" @if($allUrl) target="_blank" @endif>{{ $order->$number }}</a>@else{{ $order->$number }}@endcanroute</td>
                         <td>{{ $order->$date?->format('Y-m-d') ?? '—' }}</td>
                         <td class="text-end">{{ $money($order->$amount) }} {{ $order->currency }}</td>
                         <td><span class="badge bg-{{ $colors[$order->status] ?? 'secondary' }}">{{ $labels[$order->status] ?? ucfirst(str_replace('_', ' ', $order->status)) }}</span></td>
@@ -50,7 +51,9 @@
         </table>
     </div>
 
-    @if($orders->hasPages())
+    @if($orders->hasPages() && $allUrl)
+        <div class="card-body py-2 small"><a href="{{ $allUrl }}" target="_blank">See all {{ $orders->total() }} orders</a></div>
+    @elseif($orders->hasPages())
         <div class="card-body pb-0 d-print-none">{{ $orders->links('pagination::bootstrap-5') }}</div>
     @endif
 </div>

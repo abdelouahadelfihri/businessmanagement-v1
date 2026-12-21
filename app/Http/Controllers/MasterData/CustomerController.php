@@ -67,17 +67,15 @@ class CustomerController extends Controller
         ];
 
         $recentInvoices = $customer->invoices()->latest('date')->latest('id')->limit(5)->get();
-        $orders = $customer->orders()->latest('date')->latest('id')->paginate(10, ['*'], 'orders_page')->fragment('orders');
-        $orderTotals = $customer->orderTotals();
 
-        return view('masterdata.customers.show', compact('customer', 'stats', 'recentInvoices', 'orders', 'orderTotals'));
+        return view('masterdata.customers.show', compact('customer', 'stats', 'recentInvoices') + $this->orderData($customer, 10));
     }
 
     public function edit(Customer $customer)
     {
         $customer->load('contacts');
 
-        return view('masterdata.customers.edit', compact('customer'));
+        return view('masterdata.customers.edit', compact('customer') + $this->orderData($customer, 5));
     }
 
     public function update(Request $request, Customer $customer)
@@ -118,6 +116,16 @@ class CustomerController extends Controller
             'currency' => Settings::defaultCurrency(),
             'payment_terms_days' => Settings::get('sales.invoice_due_days'),
         ]));
+    }
+
+    /** Order list and figures for the orders box of the details and edit pages. */
+    private function orderData(Customer $customer, int $perPage): array
+    {
+        return [
+            'orders' => $customer->orders()->latest('date')->latest('id')
+                ->paginate($perPage, ['*'], 'orders_page')->fragment('orders'),
+            'orderTotals' => $customer->orderTotals(),
+        ];
     }
 
     private function validated(Request $request, ?Customer $customer = null): array

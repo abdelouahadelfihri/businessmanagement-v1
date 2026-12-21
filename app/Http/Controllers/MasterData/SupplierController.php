@@ -72,18 +72,16 @@ class SupplierController extends Controller
                 ->count(),
         ];
 
-        $orders = $supplier->orders()->latest('order_date')->latest('id')->paginate(10, ['*'], 'orders_page')->fragment('orders');
-        $orderTotals = $supplier->orderTotals();
         $recentInvoices = $supplier->invoices()->latest('date')->latest('id')->limit(5)->get();
 
-        return view('masterdata.suppliers.show', compact('supplier', 'stats', 'orders', 'orderTotals', 'recentInvoices'));
+        return view('masterdata.suppliers.show', compact('supplier', 'stats', 'recentInvoices') + $this->orderData($supplier, 10));
     }
 
     public function edit(Supplier $supplier)
     {
         $supplier->load('contacts');
 
-        return view('masterdata.suppliers.edit', compact('supplier'));
+        return view('masterdata.suppliers.edit', compact('supplier') + $this->orderData($supplier, 5));
     }
 
     public function update(Request $request, Supplier $supplier)
@@ -125,6 +123,16 @@ class SupplierController extends Controller
             'currency' => Settings::defaultCurrency(),
             'payment_terms_days' => Settings::get('purchases.payment_days'),
         ])->fresh());
+    }
+
+    /** Order list and figures for the orders box of the details and edit pages. */
+    private function orderData(Supplier $supplier, int $perPage): array
+    {
+        return [
+            'orders' => $supplier->orders()->latest('order_date')->latest('id')
+                ->paginate($perPage, ['*'], 'orders_page')->fragment('orders'),
+            'orderTotals' => $supplier->orderTotals(),
+        ];
     }
 
     private function validated(Request $request, ?Supplier $supplier = null): array

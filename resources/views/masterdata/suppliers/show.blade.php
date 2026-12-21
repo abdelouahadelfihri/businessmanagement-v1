@@ -6,10 +6,6 @@
     @php
         $s = $supplier;
         $money = fn($v) => number_format((float) $v, 2);
-        $orderColors = [
-            'draft' => 'secondary', 'pending_approval' => 'warning', 'approved' => 'primary', 'sent' => 'info',
-            'partially_received' => 'warning', 'received' => 'success', 'closed' => 'dark', 'cancelled' => 'danger',
-        ];
         $paymentColors = ['unpaid' => 'danger', 'partial' => 'warning', 'paid' => 'success'];
         $label = fn($v) => ucfirst(str_replace('_', ' ', (string) $v));
         $hasDocs = $s->requests_count || $s->orders_count || $s->receipts_count || $s->invoices_count || $s->returns_count;
@@ -128,11 +124,7 @@
 
                 @include('crm.contacts._list', ['owner' => $s])
 
-                @include('masterdata.partners._orders', [
-                    'title' => 'Purchase orders', 'excluded' => 'Draft, unapproved and cancelled', 'totals' => $orderTotals,
-                    'route' => 'purchases.purchasesorders.show', 'number' => 'po_number', 'date' => 'order_date', 'amount' => 'total_amount',
-                    'labels' => [], 'colors' => $orderColors,
-                ])
+                @include('masterdata.suppliers._orders')
 
                 {{-- Activity --}}
                 <div class="card shadow-sm mb-3">

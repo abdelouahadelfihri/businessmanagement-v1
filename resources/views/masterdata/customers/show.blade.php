@@ -8,8 +8,6 @@
         $money = fn($v) => number_format((float) $v, 2);
         $invoiceLabels = \App\Models\Sales\SaleInvoice::STATUSES;
         $invoiceColors = \App\Models\Sales\SaleInvoice::STATUS_COLORS;
-        $orderLabels = \App\Models\Sales\SaleOrder::STATUSES;
-        $orderColors = \App\Models\Sales\SaleOrder::STATUS_COLORS;
         $overLimit = $c->credit_limit > 0 && $stats['outstanding'] > $c->credit_limit;
     @endphp
 
@@ -144,11 +142,7 @@
 
                 @include('crm.contacts._list', ['owner' => $c])
 
-                @include('masterdata.partners._orders', [
-                    'title' => 'Sales orders', 'excluded' => 'Draft and cancelled', 'totals' => $orderTotals,
-                    'route' => 'sales.salesorders.show', 'number' => 'order_number', 'date' => 'date', 'amount' => 'total',
-                    'labels' => $orderLabels, 'colors' => $orderColors,
-                ])
+                @include('masterdata.customers._orders')
 
                 {{-- Activity --}}
                 <div class="card shadow-sm mb-3">

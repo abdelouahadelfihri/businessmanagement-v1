@@ -136,6 +136,11 @@ class PartnerFormsTest extends TestCase
                 ->assertSee($prefix . '0<', false)->assertDontSee($prefix . '14');
             $this->get(route("masterdata.$partner.show", [$model, 'orders_page' => 2]))->assertOk()
                 ->assertSee($prefix . '14')->assertSee('99,999.00 MAD');
+
+            // The edit page has the same figures, with the five latest orders
+            $this->get(route("masterdata.$partner.edit", $model))->assertOk()
+                ->assertSee("7,800.00 MAD")->assertSee("Total of 12 orders")->assertSee("See all")
+                ->assertSee($prefix . "4<", false)->assertDontSee($prefix . "5<", false);
         }
     }
 }
