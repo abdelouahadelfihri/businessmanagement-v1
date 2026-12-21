@@ -36,7 +36,8 @@ class SaleQuotationController extends Controller
 
     public function create(Request $request)
     {
-        $prefill = $request->filled('customer_id') ? ['customer_id' => $request->customer_id] : [];
+        $customer = $request->filled('customer_id') ? Customer::find($request->customer_id) : null;
+        $prefill = $customer ? ['customer_id' => $customer->id, 'currency' => $customer->currency] : [];
 
         return view('sales.salesquotations.create', $this->formData() + compact('prefill'));
     }

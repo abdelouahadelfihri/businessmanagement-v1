@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\MasterData;
 
+use App\Http\Controllers\Concerns\CleansPartnerInput;
 use App\Http\Controllers\Controller;
 use App\Models\CRM\Contact;
 use App\Models\MasterData\Supplier;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Rule;
 
 class SupplierController extends Controller
 {
+    use CleansPartnerInput;
+
     public function index(Request $request)
     {
         $suppliers = Supplier::query()
@@ -69,10 +72,11 @@ class SupplierController extends Controller
                 ->count(),
         ];
 
-        $recentOrders = $supplier->orders()->latest('order_date')->latest('id')->limit(5)->get();
+        $orders = $supplier->orders()->latest('order_date')->latest('id')->paginate(10, ['*'], 'orders_page')->fragment('orders');
+        $orderTotals = $supplier->orderTotals();
         $recentInvoices = $supplier->invoices()->latest('date')->latest('id')->limit(5)->get();
 
-        return view('masterdata.suppliers.show', compact('supplier', 'stats', 'recentOrders', 'recentInvoices'));
+        return view('masterdata.suppliers.show', compact('supplier', 'stats', 'orders', 'orderTotals', 'recentInvoices'));
     }
 
     public function edit(Supplier $supplier)
@@ -125,6 +129,8 @@ class SupplierController extends Controller
 
     private function validated(Request $request, ?Supplier $supplier = null): array
     {
+        $this->cleanPartnerInput($request);
+
         $rules = [
             'code' => ['nullable', 'string', 'max:20', Rule::unique('suppliers', 'code')->ignore($supplier)],
             'type' => ['required', Rule::in(array_keys(Supplier::TYPES))],

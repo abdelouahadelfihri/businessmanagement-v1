@@ -27,7 +27,7 @@
 
             <div class="d-flex flex-wrap gap-2">
                 @canroute('sales.salesquotations.create')
-                <a href="{{ route('sales.salesquotations.create') }}" class="btn btn-outline-primary">
+                <a href="{{ route('sales.salesquotations.create', ['customer_id' => $c->id]) }}" class="btn btn-outline-primary">
                     <i class="bi bi-file-earmark-plus"></i> New quotation
                 </a>
                 @endcanroute
@@ -81,151 +81,123 @@
             </div>
         @endif
 
-        {{-- Key figures --}}
-        <div class="row g-3 mb-3">
-            @foreach([
-                ['Total invoiced', $money($stats['invoiced']) . ' ' . $c->currency, 'bi-receipt', 'primary'],
-                ['Total paid', $money($stats['paid']) . ' ' . $c->currency, 'bi-cash-coin', 'success'],
-                ['Outstanding', $money($stats['outstanding']) . ' ' . $c->currency, 'bi-wallet2', $stats['outstanding'] > 0 ? 'warning' : 'secondary'],
-                ['Overdue invoices', $stats['overdue'], 'bi-exclamation-triangle', $stats['overdue'] ? 'danger' : 'secondary'],
-            ] as [$label, $value, $icon, $tone])
-                <div class="col-6 col-lg-3">
-                    <div class="card shadow-sm h-100">
+        @include('masterdata.partners._missing', ['missing' => $c->missingDetails(), 'editRoute' => 'masterdata.customers.edit', 'model' => $c])
+
+        <div class="row g-3">
+            <div class="col-lg-5 col-xxl-4">
+                @include('masterdata.partners._facts', ['title' => 'Contact details', 'icon' => 'bi-telephone', 'rows' => [
+                    'Email' => ['value' => $c->email, 'href' => 'mailto:' . $c->email],
+                    'Phone' => ['value' => $c->phone, 'href' => 'tel:' . $c->phone],
+                    'Mobile' => ['value' => $c->mobile, 'href' => 'tel:' . $c->mobile],
+                    'Website' => ['value' => $c->website, 'href' => (string) $c->website],
+                    'Address' => ['value' => $c->full_address, 'multiline' => true, 'copy' => true],
+                    'Shipping address' => ['value' => $c->shipping_address ?: 'Same as billing', 'multiline' => true],
+                    'Customer since' => $c->created_at?->format('Y-m-d'),
+                ]])
+                @include('masterdata.partners._facts', ['title' => 'Legal identifiers', 'icon' => 'bi-building-check', 'rows' => [
+                    'ICE' => ['value' => $c->ice, 'copy' => true],
+                    'IF (tax ID)' => ['value' => $c->tax_id, 'copy' => true],
+                    'RC (trade register)' => ['value' => $c->trade_register, 'copy' => true],
+                    'Patente' => ['value' => $c->patente, 'copy' => true],
+                ]])
+                @include('masterdata.partners._facts', ['title' => 'Commercial terms', 'icon' => 'bi-briefcase', 'rows' => [
+                    'Payment terms' => $c->payment_terms_days . ' days',
+                    'Currency' => $c->currency,
+                    'Credit limit' => $c->credit_limit > 0 ? $money($c->credit_limit) . ' ' . $c->currency : 'No limit',
+                    'Default discount' => $money($c->discount_percent) . ' %',
+                ]])
+            </div>
+
+            <div class="col-lg-7 col-xxl-8">
+                <div class="row g-3 mb-3">
+                    @foreach([
+                        ['Total invoiced', $money($stats['invoiced']) . ' ' . $c->currency, 'bi-receipt', 'primary'],
+                        ['Total paid', $money($stats['paid']) . ' ' . $c->currency, 'bi-cash-coin', 'success'],
+                        ['Outstanding', $money($stats['outstanding']) . ' ' . $c->currency, 'bi-wallet2', $stats['outstanding'] > 0 ? 'warning' : 'secondary'],
+                        ['Overdue invoices', $stats['overdue'], 'bi-exclamation-triangle', $stats['overdue'] ? 'danger' : 'secondary'],
+                    ] as [$label, $value, $icon, $tone])
+                        <div class="col-6 col-xl-3">
+                            <div class="card shadow-sm h-100">
+                                <div class="card-body">
+                                    <small class="text-muted d-block mb-1"><i class="bi {{ $icon }} text-{{ $tone }}"></i> {{ $label }}</small>
+                                    <div class="fs-5 fw-bold text-break">{{ $value }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                @if($c->credit_limit > 0)
+                    @php $used = round($stats['outstanding'] / $c->credit_limit * 100); @endphp
+                    <div class="card shadow-sm mb-3">
                         <div class="card-body">
-                            <small class="text-muted d-block mb-1"><i class="bi {{ $icon }} text-{{ $tone }}"></i> {{ $label }}</small>
-                            <div class="fs-5 fw-bold text-break">{{ $value }}</div>
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-muted">Credit used</span>
+                                <span>{{ $money($stats['outstanding']) }} of {{ $money($c->credit_limit) }} {{ $c->currency }} ({{ $used }}%)</span>
+                            </div>
+                            <div class="progress" style="height: 8px;" role="progressbar" aria-label="Credit used" aria-valuenow="{{ min(100, $used) }}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar bg-{{ $used > 100 ? 'danger' : ($used >= 80 ? 'warning' : 'success') }}" style="width: {{ min(100, $used) }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                @include('crm.contacts._list', ['owner' => $c])
+
+                @include('masterdata.partners._orders', [
+                    'title' => 'Sales orders', 'excluded' => 'Draft and cancelled', 'totals' => $orderTotals,
+                    'route' => 'sales.salesorders.show', 'number' => 'order_number', 'date' => 'date', 'amount' => 'total',
+                    'labels' => $orderLabels, 'colors' => $orderColors,
+                ])
+
+                {{-- Activity --}}
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header fw-semibold d-flex flex-wrap gap-3">
+                        <span>Activity</span>
+                        <span class="badge bg-light text-dark">{{ $c->quotations_count }} quotations</span>
+                        <span class="badge bg-light text-dark">{{ $c->orders_count }} orders</span>
+                        <span class="badge bg-light text-dark">{{ $c->invoices_count }} invoices</span>
+                        <span class="badge bg-light text-dark">{{ $c->returns_count }} returns</span>
+                    </div>
+                    <div class="card-body row g-3">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between">
+                                <h6 class="fw-semibold">Recent invoices</h6>
+                                @canroute('sales.salesinvoices.index')
+                                <a href="{{ route('sales.salesinvoices.index', ['customer_id' => $c->id]) }}" class="small">See all</a>
+                                @endcanroute
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered align-middle mb-0 small text-nowrap">
+                                    <thead class="table-light">
+                                        <tr><th>Invoice</th><th>Date</th><th>Due</th><th class="text-end">Total</th><th class="text-end">Balance</th><th>Status</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($recentInvoices as $invoice)
+                                            <tr>
+                                                <td>@canroute('sales.salesinvoices.show')<a href="{{ route('sales.salesinvoices.show', $invoice) }}">{{ $invoice->invoice_number }}</a>@else {{ $invoice->invoice_number }}@endcanroute</td>
+                                                <td>{{ optional($invoice->date)->format('Y-m-d') }}</td>
+                                                <td class="{{ $invoice->isOverdue() ? 'text-danger fw-semibold' : '' }}">{{ optional($invoice->due_date)->format('Y-m-d') ?? '—' }}</td>
+                                                <td class="text-end">{{ $money($invoice->total) }}</td>
+                                                <td class="text-end">{{ $money($invoice->balance_due) }}</td>
+                                                <td><span class="badge bg-{{ $invoiceColors[$invoice->status] ?? 'secondary' }}">{{ $invoiceLabels[$invoice->status] ?? ucfirst($invoice->status) }}</span></td>
+                                            </tr>
+                                        @empty
+                                            <tr><td colspan="6" class="text-center text-muted">No invoices yet.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
-            @endforeach
-        </div>
 
-        <div class="card shadow-sm mb-3">
-            <div class="card-header fw-semibold">General information</div>
-            <div class="card-body row g-3">
-                <div class="col-sm-6 col-md-4">
-                    <small class="text-muted d-block">Primary contact</small>
-                    @php $pc = $c->contacts->firstWhere('is_primary', true); @endphp
-                    @if($pc)@canroute('crm.contacts.show')<a href="{{ route('crm.contacts.show', $pc) }}">{{ $pc->display_name }}</a>@else {{ $pc->display_name }}@endcanroute @else — @endif
-                </div>
-                <div class="col-sm-6 col-md-4">
-                    <small class="text-muted d-block">Email</small>
-                    @if($c->email)<a href="mailto:{{ $c->email }}">{{ $c->email }}</a>@else — @endif
-                </div>
-                <div class="col-sm-6 col-md-4">
-                    <small class="text-muted d-block">Website</small>
-                    @if($c->website)<a href="{{ $c->website }}" target="_blank" rel="noopener">{{ $c->website }}</a>@else — @endif
-                </div>
-
-                <div class="col-sm-6 col-md-4">
-                    <small class="text-muted d-block">Phone</small>
-                    @if($c->phone)<a href="tel:{{ $c->phone }}">{{ $c->phone }}</a>@else — @endif
-                </div>
-                <div class="col-sm-6 col-md-4">
-                    <small class="text-muted d-block">Mobile</small>
-                    @if($c->mobile)<a href="tel:{{ $c->mobile }}">{{ $c->mobile }}</a>@else — @endif
-                </div>
-                <div class="col-sm-6 col-md-4"><small class="text-muted d-block">Customer since</small>{{ optional($c->created_at)->format('Y-m-d') }}</div>
-
-                <div class="col-md-6"><small class="text-muted d-block">Billing address</small>{!! nl2br(e($c->full_address ?: '—')) !!}</div>
-                <div class="col-md-6"><small class="text-muted d-block">Shipping address</small>{!! nl2br(e($c->shipping_address ?: 'Same as billing')) !!}</div>
-            </div>
-        </div>
-
-        <div class="row g-3 mb-3">
-            <div class="col-lg-6">
-                <div class="card shadow-sm h-100">
-                    <div class="card-header fw-semibold">Legal identifiers</div>
-                    <div class="card-body row g-3">
-                        <div class="col-6"><small class="text-muted d-block">ICE</small>{{ $c->ice ?? '—' }}</div>
-                        <div class="col-6"><small class="text-muted d-block">IF (tax ID)</small>{{ $c->tax_id ?? '—' }}</div>
-                        <div class="col-6"><small class="text-muted d-block">RC (trade register)</small>{{ $c->trade_register ?? '—' }}</div>
-                        <div class="col-6"><small class="text-muted d-block">Patente</small>{{ $c->patente ?? '—' }}</div>
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h6 class="fw-semibold">Notes</h6>
+                        <p class="text-muted mb-0">{!! nl2br(e($c->notes ?: '—')) !!}</p>
                     </div>
                 </div>
-            </div>
-            <div class="col-lg-6">
-                <div class="card shadow-sm h-100">
-                    <div class="card-header fw-semibold">Commercial terms</div>
-                    <div class="card-body row g-3">
-                        <div class="col-6"><small class="text-muted d-block">Payment terms</small>{{ $c->payment_terms_days }} days</div>
-                        <div class="col-6"><small class="text-muted d-block">Currency</small>{{ $c->currency }}</div>
-                        <div class="col-6">
-                            <small class="text-muted d-block">Credit limit</small>
-                            {{ $c->credit_limit > 0 ? $money($c->credit_limit) . ' ' . $c->currency : 'No limit' }}
-                        </div>
-                        <div class="col-6"><small class="text-muted d-block">Default discount</small>{{ $money($c->discount_percent) }} %</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        @include('crm.contacts._list', ['owner' => $c])
-
-        {{-- Activity --}}
-        <div class="card shadow-sm mb-3">
-            <div class="card-header fw-semibold d-flex flex-wrap gap-3">
-                <span>Activity</span>
-                <span class="badge bg-light text-dark">{{ $c->quotations_count }} quotations</span>
-                <span class="badge bg-light text-dark">{{ $c->orders_count }} orders</span>
-                <span class="badge bg-light text-dark">{{ $c->invoices_count }} invoices</span>
-                <span class="badge bg-light text-dark">{{ $c->returns_count }} returns</span>
-            </div>
-            <div class="card-body row g-3">
-                <div class="col-xl-6">
-                    <h6 class="fw-semibold">Recent invoices</h6>
-                    <div class="table-responsive">
-                        <table class="table table-bordered align-middle mb-0 small text-nowrap">
-                            <thead class="table-light">
-                                <tr><th>Invoice</th><th>Date</th><th>Due</th><th class="text-end">Total</th><th class="text-end">Balance</th><th>Status</th></tr>
-                            </thead>
-                            <tbody>
-                                @forelse($recentInvoices as $invoice)
-                                    <tr>
-                                        <td>@canroute('sales.salesinvoices.show')<a href="{{ route('sales.salesinvoices.show', $invoice) }}">{{ $invoice->invoice_number }}</a>@else {{ $invoice->invoice_number }}@endcanroute</td>
-                                        <td>{{ optional($invoice->date)->format('Y-m-d') }}</td>
-                                        <td class="{{ $invoice->isOverdue() ? 'text-danger fw-semibold' : '' }}">{{ optional($invoice->due_date)->format('Y-m-d') ?? '—' }}</td>
-                                        <td class="text-end">{{ $money($invoice->total) }}</td>
-                                        <td class="text-end">{{ $money($invoice->balance_due) }}</td>
-                                        <td><span class="badge bg-{{ $invoiceColors[$invoice->status] ?? 'secondary' }}">{{ $invoiceLabels[$invoice->status] ?? ucfirst($invoice->status) }}</span></td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="6" class="text-center text-muted">No invoices yet.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="col-xl-6">
-                    <h6 class="fw-semibold">Recent sales orders</h6>
-                    <div class="table-responsive">
-                        <table class="table table-bordered align-middle mb-0 small text-nowrap">
-                            <thead class="table-light">
-                                <tr><th>Order</th><th>Date</th><th class="text-end">Total</th><th>Status</th></tr>
-                            </thead>
-                            <tbody>
-                                @forelse($recentOrders as $order)
-                                    <tr>
-                                        <td>@canroute('sales.salesorders.show')<a href="{{ route('sales.salesorders.show', $order) }}">{{ $order->order_number }}</a>@else {{ $order->order_number }}@endcanroute</td>
-                                        <td>{{ optional($order->date)->format('Y-m-d') }}</td>
-                                        <td class="text-end">{{ $money($order->total) }} {{ $order->currency }}</td>
-                                        <td><span class="badge bg-{{ $orderColors[$order->status] ?? 'secondary' }}">{{ $orderLabels[$order->status] ?? ucfirst($order->status) }}</span></td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="4" class="text-center text-muted">No sales orders yet.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="card shadow-sm mb-5">
-            <div class="card-body">
-                <h6 class="fw-semibold">Notes</h6>
-                <p class="text-muted mb-0">{!! nl2br(e($c->notes ?: '—')) !!}</p>
             </div>
         </div>
     </div>

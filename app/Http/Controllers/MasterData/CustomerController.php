@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\MasterData;
 
+use App\Http\Controllers\Concerns\CleansPartnerInput;
 use App\Http\Controllers\Controller;
 use App\Models\CRM\Contact;
 use App\Models\MasterData\Customer;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Rule;
 
 class CustomerController extends Controller
 {
+    use CleansPartnerInput;
+
     public function index(Request $request)
     {
         $customers = Customer::query()
@@ -64,9 +67,10 @@ class CustomerController extends Controller
         ];
 
         $recentInvoices = $customer->invoices()->latest('date')->latest('id')->limit(5)->get();
-        $recentOrders = $customer->orders()->latest('date')->latest('id')->limit(5)->get();
+        $orders = $customer->orders()->latest('date')->latest('id')->paginate(10, ['*'], 'orders_page')->fragment('orders');
+        $orderTotals = $customer->orderTotals();
 
-        return view('masterdata.customers.show', compact('customer', 'stats', 'recentInvoices', 'recentOrders'));
+        return view('masterdata.customers.show', compact('customer', 'stats', 'recentInvoices', 'orders', 'orderTotals'));
     }
 
     public function edit(Customer $customer)
@@ -118,6 +122,8 @@ class CustomerController extends Controller
 
     private function validated(Request $request, ?Customer $customer = null): array
     {
+        $this->cleanPartnerInput($request);
+
         $rules = [
             'code' => ['nullable', 'string', 'max:20', Rule::unique('customers', 'code')->ignore($customer)],
             'type' => ['required', Rule::in(array_keys(Customer::TYPES))],

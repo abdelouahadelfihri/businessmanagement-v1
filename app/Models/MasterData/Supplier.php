@@ -13,6 +13,7 @@ use App\Models\Concerns\HasContacts;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class Supplier extends Model
 {
@@ -151,6 +152,29 @@ class Supplier extends Model
             || $this->returns()->exists()
             || $this->creditNotes()->exists()
             || $this->quotationOffers()->exists();
+    }
+
+    /** Smallest, biggest and total order amount per currency, without draft, unapproved and cancelled orders. */
+    public function orderTotals(): Collection
+    {
+        return $this->orders()
+            ->whereNotIn('status', [PurchaseOrder::STATUS_DRAFT, PurchaseOrder::STATUS_PENDING_APPROVAL, PurchaseOrder::STATUS_CANCELLED])
+            ->selectRaw('currency, COUNT(*) as orders_count, MIN(total_amount) as smallest, MAX(total_amount) as biggest, SUM(total_amount) as total')
+            ->groupBy('currency')
+            ->orderByDesc('orders_count')
+            ->toBase()
+            ->get();
+    }
+
+    /** Labels of the empty details needed to order from and pay this supplier. */
+    public function missingDetails(): array
+    {
+        return array_keys(array_filter([
+            'ICE' => $this->type === 'company' && blank($this->ice),
+            'address' => blank($this->address),
+            'email or phone' => blank($this->email) && blank($this->phone) && blank($this->mobile),
+            'RIB' => $this->payment_method === 'bank_transfer' && blank($this->rib),
+        ]));
     }
 
     public function getFullAddressAttribute(): ?string

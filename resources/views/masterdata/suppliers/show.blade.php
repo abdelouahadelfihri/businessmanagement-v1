@@ -32,7 +32,7 @@
 
             <div class="d-flex flex-wrap gap-2">
                 @canroute('purchases.purchasesorders.create')
-                <a href="{{ route('purchases.purchasesorders.create') }}" class="btn btn-outline-primary">
+                <a href="{{ route('purchases.purchasesorders.create', ['supplier_id' => $s->id]) }}" class="btn btn-outline-primary">
                     <i class="bi bi-bag-plus"></i> New purchase order
                 </a>
                 @endcanroute
@@ -64,7 +64,6 @@
             <div class="alert alert-danger">{{ session('error') }}</div>
         @endif
 
-        {{-- Key figures --}}
         @if($stats['credit'] > 0)
             <div class="alert alert-info">
                 <i class="bi bi-file-earmark-minus"></i>
@@ -75,173 +74,124 @@
             </div>
         @endif
 
-        <div class="row g-3 mb-3">
-            @foreach([
-                ['Total purchased', $money($stats['purchased']) . ' ' . $s->currency, 'bi-bag', 'primary'],
-                ['Total paid', $money($stats['paid']) . ' ' . $s->currency, 'bi-cash-coin', 'success'],
-                ['Amount due', $money($stats['due']) . ' ' . $s->currency, 'bi-credit-card', $stats['due'] > 0 ? 'danger' : 'secondary'],
-                ['Overdue invoices', $stats['overdue'], 'bi-exclamation-triangle', $stats['overdue'] ? 'danger' : 'secondary'],
-            ] as [$title, $value, $icon, $tone])
-                <div class="col-6 col-lg-3">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-body">
-                            <small class="text-muted d-block mb-1"><i class="bi {{ $icon }} text-{{ $tone }}"></i> {{ $title }}</small>
-                            <div class="fs-5 fw-bold text-break">{{ $value }}</div>
+        @include('masterdata.partners._missing', ['missing' => $s->missingDetails(), 'editRoute' => 'masterdata.suppliers.edit', 'model' => $s])
+
+        <div class="row g-3">
+            <div class="col-lg-5 col-xxl-4">
+                @include('masterdata.partners._facts', ['title' => 'Contact details', 'icon' => 'bi-telephone', 'rows' => [
+                    'Email' => ['value' => $s->email, 'href' => 'mailto:' . $s->email],
+                    'Phone' => ['value' => $s->phone, 'href' => 'tel:' . $s->phone],
+                    'Mobile' => ['value' => $s->mobile, 'href' => 'tel:' . $s->mobile],
+                    'Website' => ['value' => $s->website, 'href' => (string) $s->website],
+                    'Address' => ['value' => $s->full_address, 'multiline' => true, 'copy' => true],
+                    'Supplier since' => $s->created_at?->format('Y-m-d'),
+                ]])
+                @include('masterdata.partners._facts', ['title' => 'Legal identifiers', 'icon' => 'bi-building-check', 'rows' => [
+                    'ICE' => ['value' => $s->ice, 'copy' => true],
+                    'IF (tax ID)' => ['value' => $s->tax_id, 'copy' => true],
+                    'RC (trade register)' => ['value' => $s->trade_register, 'copy' => true],
+                    'Patente' => ['value' => $s->patente, 'copy' => true],
+                ]])
+                @include('masterdata.partners._facts', ['title' => 'Bank details', 'icon' => 'bi-bank', 'rows' => [
+                    'Bank' => $s->bank_name,
+                    'RIB' => ['value' => $s->rib, 'copy' => true],
+                    'SWIFT / BIC' => ['value' => $s->swift, 'copy' => true],
+                ]])
+                @include('masterdata.partners._facts', ['title' => 'Purchasing terms', 'icon' => 'bi-briefcase', 'rows' => [
+                    'Payment terms' => $s->payment_terms_days . ' days',
+                    'Payment method' => \App\Models\MasterData\Supplier::PAYMENT_METHODS[$s->payment_method] ?? null,
+                    'Currency' => $s->currency,
+                    'Lead time' => $s->lead_time_days !== null ? $s->lead_time_days . ' days' : null,
+                    'Minimum order' => $s->minimum_order > 0 ? $money($s->minimum_order) . ' ' . $s->currency : null,
+                    'Discount granted' => $money($s->discount_percent) . ' %',
+                ]])
+            </div>
+
+            <div class="col-lg-7 col-xxl-8">
+                <div class="row g-3 mb-3">
+                    @foreach([
+                        ['Total purchased', $money($stats['purchased']) . ' ' . $s->currency, 'bi-bag', 'primary'],
+                        ['Total paid', $money($stats['paid']) . ' ' . $s->currency, 'bi-cash-coin', 'success'],
+                        ['Amount due', $money($stats['due']) . ' ' . $s->currency, 'bi-credit-card', $stats['due'] > 0 ? 'danger' : 'secondary'],
+                        ['Overdue invoices', $stats['overdue'], 'bi-exclamation-triangle', $stats['overdue'] ? 'danger' : 'secondary'],
+                    ] as [$title, $value, $icon, $tone])
+                        <div class="col-6 col-xl-3">
+                            <div class="card shadow-sm h-100">
+                                <div class="card-body">
+                                    <small class="text-muted d-block mb-1"><i class="bi {{ $icon }} text-{{ $tone }}"></i> {{ $title }}</small>
+                                    <div class="fs-5 fw-bold text-break">{{ $value }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                @include('crm.contacts._list', ['owner' => $s])
+
+                @include('masterdata.partners._orders', [
+                    'title' => 'Purchase orders', 'excluded' => 'Draft, unapproved and cancelled', 'totals' => $orderTotals,
+                    'route' => 'purchases.purchasesorders.show', 'number' => 'po_number', 'date' => 'order_date', 'amount' => 'total_amount',
+                    'labels' => [], 'colors' => $orderColors,
+                ])
+
+                {{-- Activity --}}
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header fw-semibold d-flex flex-wrap gap-2 gap-md-3">
+                        <span>Activity</span>
+                        <span class="badge bg-light text-dark">{{ $s->requests_count }} requests</span>
+                        <span class="badge bg-light text-dark">{{ $s->orders_count }} orders</span>
+                        <span class="badge bg-light text-dark">{{ $s->receipts_count }} receipts</span>
+                        <span class="badge bg-light text-dark">{{ $s->invoices_count }} invoices</span>
+                        <span class="badge bg-light text-dark">{{ $s->returns_count }} returns</span>
+                    </div>
+                    <div class="card-body row g-3">
+                        <div class="col-12">
+                            <h6 class="fw-semibold">Recent invoices</h6>
+                            <div class="table-responsive">
+                                <table class="table table-bordered align-middle mb-0 small text-nowrap">
+                                    <thead class="table-light">
+                                        <tr><th>Invoice</th><th>Date</th><th>Due</th><th class="text-end">Total</th><th>Payment</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($recentInvoices as $invoice)
+                                            <tr>
+                                                <td>
+                                                    @canroute('purchases.purchasesinvoices.show')
+                                                    <a href="{{ route('purchases.purchasesinvoices.show', $invoice) }}">{{ $invoice->invoice_number }}</a>
+                                                    @else
+                                                    {{ $invoice->invoice_number }}
+                                                    @endcanroute
+                                                    @if($invoice->supplier_invoice_number)
+                                                        <small class="d-block text-muted">{{ $invoice->supplier_invoice_number }}</small>
+                                                    @endif
+                                                </td>
+                                                <td>{{ optional($invoice->date)->format('Y-m-d') }}</td>
+                                                <td>{{ optional($invoice->due_date)->format('Y-m-d') ?? '—' }}</td>
+                                                <td class="text-end">{{ $money($invoice->total) }}</td>
+                                                <td>
+                                                    @if($invoice->status === 'validated')
+                                                        <span class="badge bg-{{ $paymentColors[$invoice->payment_status] ?? 'secondary' }}">{{ $label($invoice->payment_status ?? 'unpaid') }}</span>
+                                                    @else
+                                                        <span class="badge bg-secondary">{{ $label($invoice->status) }}</span>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr><td colspan="5" class="text-center text-muted">No invoices yet.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
-            @endforeach
-        </div>
 
-        <div class="card shadow-sm mb-3">
-            <div class="card-header fw-semibold">General information</div>
-            <div class="card-body row g-3">
-                <div class="col-sm-6 col-md-4">
-                    <small class="text-muted d-block">Primary contact</small>
-                    @php $pc = $s->contacts->firstWhere('is_primary', true); @endphp
-                    @if($pc)@canroute('crm.contacts.show')<a href="{{ route('crm.contacts.show', $pc) }}">{{ $pc->display_name }}</a>@else {{ $pc->display_name }}@endcanroute @else — @endif
-                </div>
-                <div class="col-sm-6 col-md-4">
-                    <small class="text-muted d-block">Email</small>
-                    @if($s->email)<a href="mailto:{{ $s->email }}">{{ $s->email }}</a>@else — @endif
-                </div>
-                <div class="col-sm-6 col-md-4">
-                    <small class="text-muted d-block">Website</small>
-                    @if($s->website)<a href="{{ $s->website }}" target="_blank" rel="noopener">{{ $s->website }}</a>@else — @endif
-                </div>
-
-                <div class="col-sm-6 col-md-4">
-                    <small class="text-muted d-block">Phone</small>
-                    @if($s->phone)<a href="tel:{{ $s->phone }}">{{ $s->phone }}</a>@else — @endif
-                </div>
-                <div class="col-sm-6 col-md-4">
-                    <small class="text-muted d-block">Mobile</small>
-                    @if($s->mobile)<a href="tel:{{ $s->mobile }}">{{ $s->mobile }}</a>@else — @endif
-                </div>
-                <div class="col-sm-6 col-md-4"><small class="text-muted d-block">Supplier since</small>{{ optional($s->created_at)->format('Y-m-d') }}</div>
-
-                <div class="col-12"><small class="text-muted d-block">Address</small>{!! nl2br(e($s->full_address ?: '—')) !!}</div>
-            </div>
-        </div>
-
-        <div class="row g-3 mb-3">
-            <div class="col-lg-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-header fw-semibold">Legal identifiers</div>
-                    <div class="card-body row g-3">
-                        <div class="col-6"><small class="text-muted d-block">ICE</small>{{ $s->ice ?? '—' }}</div>
-                        <div class="col-6"><small class="text-muted d-block">IF (tax ID)</small>{{ $s->tax_id ?? '—' }}</div>
-                        <div class="col-6"><small class="text-muted d-block">RC</small>{{ $s->trade_register ?? '—' }}</div>
-                        <div class="col-6"><small class="text-muted d-block">Patente</small>{{ $s->patente ?? '—' }}</div>
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h6 class="fw-semibold">Notes</h6>
+                        <p class="text-muted mb-0">{!! nl2br(e($s->notes ?: '—')) !!}</p>
                     </div>
                 </div>
-            </div>
-            <div class="col-lg-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-header fw-semibold">Bank details</div>
-                    <div class="card-body row g-3">
-                        <div class="col-6"><small class="text-muted d-block">Bank</small>{{ $s->bank_name ?? '—' }}</div>
-                        <div class="col-6"><small class="text-muted d-block">SWIFT / BIC</small>{{ $s->swift ?? '—' }}</div>
-                        <div class="col-12"><small class="text-muted d-block">RIB</small><span class="font-monospace text-break">{{ $s->rib ?? '—' }}</span></div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-header fw-semibold">Purchasing terms</div>
-                    <div class="card-body row g-3">
-                        <div class="col-6"><small class="text-muted d-block">Payment terms</small>{{ $s->payment_terms_days }} days</div>
-                        <div class="col-6"><small class="text-muted d-block">Payment method</small>{{ \App\Models\MasterData\Supplier::PAYMENT_METHODS[$s->payment_method] ?? '—' }}</div>
-                        <div class="col-6"><small class="text-muted d-block">Lead time</small>{{ $s->lead_time_days !== null ? $s->lead_time_days . ' days' : '—' }}</div>
-                        <div class="col-6"><small class="text-muted d-block">Currency</small>{{ $s->currency }}</div>
-                        <div class="col-6"><small class="text-muted d-block">Minimum order</small>{{ $s->minimum_order > 0 ? $money($s->minimum_order) . ' ' . $s->currency : '—' }}</div>
-                        <div class="col-6"><small class="text-muted d-block">Discount granted</small>{{ $money($s->discount_percent) }} %</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        @include('crm.contacts._list', ['owner' => $s])
-
-        {{-- Activity --}}
-        <div class="card shadow-sm mb-3">
-            <div class="card-header fw-semibold d-flex flex-wrap gap-2 gap-md-3">
-                <span>Activity</span>
-                <span class="badge bg-light text-dark">{{ $s->requests_count }} requests</span>
-                <span class="badge bg-light text-dark">{{ $s->orders_count }} orders</span>
-                <span class="badge bg-light text-dark">{{ $s->receipts_count }} receipts</span>
-                <span class="badge bg-light text-dark">{{ $s->invoices_count }} invoices</span>
-                <span class="badge bg-light text-dark">{{ $s->returns_count }} returns</span>
-            </div>
-            <div class="card-body row g-3">
-                <div class="col-xl-6">
-                    <h6 class="fw-semibold">Recent purchase orders</h6>
-                    <div class="table-responsive">
-                        <table class="table table-bordered align-middle mb-0 small text-nowrap">
-                            <thead class="table-light">
-                                <tr><th>Order</th><th>Date</th><th class="text-end">Total</th><th>Status</th></tr>
-                            </thead>
-                            <tbody>
-                                @forelse($recentOrders as $order)
-                                    <tr>
-                                        <td>@canroute('purchases.purchasesorders.show')<a href="{{ route('purchases.purchasesorders.show', $order) }}">{{ $order->po_number }}</a>@else {{ $order->po_number }}@endcanroute</td>
-                                        <td>{{ optional($order->order_date)->format('Y-m-d') }}</td>
-                                        <td class="text-end">{{ $money($order->total_amount) }} {{ $order->currency }}</td>
-                                        <td><span class="badge bg-{{ $orderColors[$order->status] ?? 'secondary' }}">{{ $label($order->status) }}</span></td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="4" class="text-center text-muted">No purchase orders yet.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="col-xl-6">
-                    <h6 class="fw-semibold">Recent invoices</h6>
-                    <div class="table-responsive">
-                        <table class="table table-bordered align-middle mb-0 small text-nowrap">
-                            <thead class="table-light">
-                                <tr><th>Invoice</th><th>Date</th><th>Due</th><th class="text-end">Total</th><th>Payment</th></tr>
-                            </thead>
-                            <tbody>
-                                @forelse($recentInvoices as $invoice)
-                                    <tr>
-                                        <td>
-                                            @canroute('purchases.purchasesinvoices.show')
-                                            <a href="{{ route('purchases.purchasesinvoices.show', $invoice) }}">{{ $invoice->invoice_number }}</a>
-                                            @else
-                                            {{ $invoice->invoice_number }}
-                                            @endcanroute
-                                            @if($invoice->supplier_invoice_number)
-                                                <small class="d-block text-muted">{{ $invoice->supplier_invoice_number }}</small>
-                                            @endif
-                                        </td>
-                                        <td>{{ optional($invoice->date)->format('Y-m-d') }}</td>
-                                        <td>{{ optional($invoice->due_date)->format('Y-m-d') ?? '—' }}</td>
-                                        <td class="text-end">{{ $money($invoice->total) }}</td>
-                                        <td>
-                                            @if($invoice->status === 'validated')
-                                                <span class="badge bg-{{ $paymentColors[$invoice->payment_status] ?? 'secondary' }}">{{ $label($invoice->payment_status ?? 'unpaid') }}</span>
-                                            @else
-                                                <span class="badge bg-secondary">{{ $label($invoice->status) }}</span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="5" class="text-center text-muted">No invoices yet.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="card shadow-sm mb-5">
-            <div class="card-body">
-                <h6 class="fw-semibold">Notes</h6>
-                <p class="text-muted mb-0">{!! nl2br(e($s->notes ?: '—')) !!}</p>
             </div>
         </div>
     </div>

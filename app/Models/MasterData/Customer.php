@@ -10,6 +10,7 @@ use App\Models\Concerns\HasContacts;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class Customer extends Model
 {
@@ -119,6 +120,28 @@ class Customer extends Model
             || $this->orders()->exists()
             || $this->invoices()->exists()
             || $this->returns()->exists();
+    }
+
+    /** Smallest, biggest and total order amount per currency, without draft and cancelled orders. */
+    public function orderTotals(): Collection
+    {
+        return $this->orders()
+            ->whereNotIn('status', ['draft', 'cancelled'])
+            ->selectRaw('currency, COUNT(*) as orders_count, MIN(total) as smallest, MAX(total) as biggest, SUM(total) as total')
+            ->groupBy('currency')
+            ->orderByDesc('orders_count')
+            ->toBase()
+            ->get();
+    }
+
+    /** Labels of the empty details that invoices and reminders need. */
+    public function missingDetails(): array
+    {
+        return array_keys(array_filter([
+            'ICE' => $this->type === 'company' && blank($this->ice),
+            'address' => blank($this->address),
+            'email or phone' => blank($this->email) && blank($this->phone) && blank($this->mobile),
+        ]));
     }
 
     public function getFullAddressAttribute(): ?string

@@ -1,8 +1,9 @@
 @php
     $purchaseOrder = $purchaseOrder ?? null;
+    $prefill = $prefill ?? [];
 
-    $val = function ($field, $default = null) use ($purchaseOrder) {
-        $v = old($field, optional($purchaseOrder)->$field ?? $default);
+    $val = function ($field, $default = null) use ($purchaseOrder, $prefill) {
+        $v = old($field, optional($purchaseOrder)->$field ?? ($prefill[$field] ?? $default));
         return $v instanceof \Carbon\CarbonInterface ? $v->format('Y-m-d') : $v;
     };
 

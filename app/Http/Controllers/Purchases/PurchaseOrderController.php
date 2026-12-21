@@ -31,9 +31,13 @@ class PurchaseOrderController extends Controller
         return view('purchases.purchasesorders.index', compact('purchaseOrders'));
     }
 
-    public function create()
+    /** ?supplier_id= starts the order for that supplier, in its currency. */
+    public function create(Request $request)
     {
-        return view('purchases.purchasesorders.create', $this->formData());
+        $supplier = $request->filled('supplier_id') ? Supplier::find($request->supplier_id) : null;
+        $prefill = $supplier ? ['supplier_id' => $supplier->id, 'currency' => $supplier->currency] : [];
+
+        return view('purchases.purchasesorders.create', $this->formData() + compact('prefill'));
     }
 
     public function store(Request $request)
