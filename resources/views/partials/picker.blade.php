@@ -321,6 +321,7 @@
             }
 
             box.before(input);
+            if (box !== select) input.after(...box.querySelectorAll('.invalid-feedback')); // or it would be hidden too
             box.classList.add('d-none');
             sync(picker);
 

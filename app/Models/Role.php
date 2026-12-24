@@ -37,6 +37,12 @@ class Role extends Model
         $this->attributes['permissions'] = json_encode($valid);
     }
 
+    /** Extra columns when choosing one in a form (partials.picker). */
+    public function pickerDetails(): array
+    {
+        return ['Description' => $this->description, 'Permissions' => $this->is_super ? 'All' : (string) $this->permissionCount()];
+    }
+
     public function permissionCount(): int
     {
         return $this->is_super ? count(Permissions::all()) : count($this->permissions ?? []);

@@ -37,7 +37,7 @@ class RoleController extends Controller
         $data = $this->validated($request);
         $role = Role::create($data);
 
-        return $this->quickCreated($role->id, $role->name)
+        return $this->quickCreated($role->id, $role->name, ['details' => json_encode($role->pickerDetails())])
             ?? redirect()->route('admin.roles.index')->with('success', "Role {$role->name} created.");
     }
 

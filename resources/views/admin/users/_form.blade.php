@@ -84,10 +84,10 @@
                 <div class="mb-3">
                     <label for="role_id" class="form-label">Role</label>
                     <div class="input-group has-validation">
-                        <select name="role_id" id="role_id" class="form-select @error('role_id') is-invalid @enderror" @disabled($self)>
+                        <select name="role_id" id="role_id" data-picker="role" class="form-select @error('role_id') is-invalid @enderror" @disabled($self)>
                             <option value="">— No role (no access) —</option>
                             @foreach($roles as $role)
-                                <option value="{{ $role->id }}" @selected(old('role_id', $user->role_id) == $role->id)>
+                                <option value="{{ $role->id }}" data-details="{{ json_encode($role->pickerDetails()) }}" @selected(old('role_id', $user->role_id) == $role->id)>
                                     {{ $role->name }}{{ $role->is_super ? ' — full access' : '' }}
                                 </option>
                             @endforeach
