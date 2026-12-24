@@ -109,9 +109,9 @@ class ContactController extends Controller
     {
         return [
             'owners' => [
-                'customer' => Customer::orderBy('name')->get(['id', 'name', 'code']),
-                'supplier' => Supplier::orderBy('name')->get(['id', 'name', 'code']),
-                'prospect' => Prospect::whereNull('converted_customer_id')->orderBy('name')->get(['id', 'name', 'code']),
+                'customer' => Customer::orderBy('name')->get(['id', 'name', 'code', 'phone', 'mobile', 'email', 'city']),
+                'supplier' => Supplier::orderBy('name')->get(['id', 'name', 'code', 'phone', 'mobile', 'email', 'city']),
+                'prospect' => Prospect::whereNull('converted_customer_id')->orderBy('name')->get(['id', 'name', 'code', 'phone', 'email', 'city']),
             ],
         ];
     }

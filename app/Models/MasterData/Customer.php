@@ -107,6 +107,12 @@ class Customer extends Model
 
     /* ---------------- Helpers ---------------- */
 
+    /** Extra columns when choosing one in a form (partials.picker). */
+    public function pickerDetails(): array
+    {
+        return ['Phone' => $this->phone ?: $this->mobile, 'Email' => $this->email, 'City' => $this->city];
+    }
+
     /** Amount still owed by this customer on issued / partially paid invoices. */
     public function outstandingBalance(): float
     {

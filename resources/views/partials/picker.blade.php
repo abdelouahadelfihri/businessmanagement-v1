@@ -1,7 +1,8 @@
 {{--
     Searchable field for choosing a related record. Add data-picker="supplier" (what is being chosen) to a
     <select>: it becomes a text field that filters the list, with "See all" (popup table) below it and, when
-    partials.quick-add follows the select in its .input-group, a choice to create a new record.
+    partials.quick-add (or quick-add-menu) follows the select in its .input-group, choices to create a record.
+    With <optgroup>s, the list shows the group names and the popup has a "Type" column.
 
     The <select> stays in the page, hidden: it is what gets submitted, and it still fires "change".
     Optional on each <option>: data-details = JSON object of extra columns, e.g. {"Phone": "...", "City": "..."}.
@@ -15,6 +16,7 @@
     .picker-item { padding: .4rem .75rem; cursor: pointer; overflow-wrap: anywhere; }
     .picker-item.active { background: var(--bs-primary); color: #fff; }
     .picker-item[aria-selected=true] { font-weight: 600; }
+    .picker-group { padding: .4rem .75rem .1rem; font-size: .8em; font-weight: 600; color: var(--bs-secondary-color); }
     .picker-action { color: var(--bs-primary); }
     #pickerModal tbody tr { cursor: pointer; }
     #pickerModal :is(th, td):first-child { padding-left: 1rem; }
@@ -27,9 +29,9 @@
                 <h2 class="modal-title fs-5" id="pickerTitle"></h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="p-3 border-bottom d-flex gap-2">
-                <input type="search" class="form-control" id="pickerSearch" placeholder="Search..." aria-label="Search" autocomplete="off">
-                <button type="button" class="btn btn-outline-primary text-nowrap" id="pickerNew"></button>
+            <div class="p-3 border-bottom d-flex flex-wrap gap-2">
+                <input type="search" class="form-control w-auto flex-grow-1" id="pickerSearch" placeholder="Search..." aria-label="Search" autocomplete="off">
+                <div class="d-flex flex-wrap gap-2" id="pickerNew"></div>
             </div>
             <div class="modal-body p-0">
                 <table class="table table-hover align-middle mb-0">
@@ -47,7 +49,7 @@
         const MAX_ITEMS = 100; // in the short list; the popup shows everything
         const modalEl = document.getElementById('pickerModal');
         const search = document.getElementById('pickerSearch');
-        const newButton = document.getElementById('pickerNew');
+        const newButtons = document.getElementById('pickerNew');
 
         // One menu shared by every field. It sits in <body> so that tables and cards cannot cut it off.
         const menu = document.createElement('div');
@@ -58,12 +60,13 @@
         document.body.append(menu);
         const [list, actions] = menu.firstElementChild.children; // the actions stay visible while the list scrolls
 
-        let current = null;    // { select, input, addButton } of the open menu or popup
+        let current = null;    // { select, input, addButtons } of the open menu or popup
         let active = -1;       // highlighted item
         let typed = false;     // false until the user types: the whole list is shown
 
         const plain = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
         const details = option => JSON.parse(option.dataset.details || '{}');
+        const groupOf = option => option.parentElement.label ?? ''; // <optgroup label>
         const items = () => [...list.children, ...actions.children].filter(item => item.run);
         const name = picker => picker.select.dataset.picker;
 
@@ -72,7 +75,7 @@
             const words = plain(term).split(/\s+/).filter(Boolean);
             return [...select.options].filter(option => {
                 if (!option.value || option.hidden || option.disabled) return false;
-                const text = plain([option.text, ...Object.values(details(option))].join(' '));
+                const text = plain([option.text, groupOf(option), ...Object.values(details(option))].join(' '));
                 return words.every(word => text.includes(word));
             });
         }
@@ -107,7 +110,7 @@
 
         function render() {
             const picker = current;
-            const { select, input, addButton } = picker;
+            const { select, input, addButtons } = picker;
             const term = typed ? input.value.trim() : '';
             const found = matches(select, term);
             list.replaceChildren();
@@ -116,7 +119,19 @@
             const none = [...select.options].find(option => !option.value);
             if (!term && none && !input.required) addItem(list, none.text, () => choose(picker, ''), 'text-muted');
 
-            found.slice(0, MAX_ITEMS).forEach(option => {
+            // Every group gets its share of the short list
+            const groups = [...new Set(found.map(groupOf))];
+            const limit = Math.ceil(MAX_ITEMS / (groups.length || 1));
+            const shown = groups.flatMap(group => found.filter(option => groupOf(option) === group).slice(0, limit));
+
+            shown.forEach((option, i) => {
+                const group = groupOf(option);
+                if (group && (i === 0 || group !== groupOf(shown[i - 1]))) {
+                    const title = document.createElement('div');
+                    title.className = 'picker-group';
+                    title.textContent = group;
+                    list.append(title);
+                }
                 const item = addItem(list, option.text, () => choose(picker, option.value));
                 item.setAttribute('aria-selected', option.selected);
             });
@@ -127,13 +142,13 @@
                 list.append(empty);
             }
 
-            const seeAll = addItem(actions, found.length > MAX_ITEMS ? `See all (${found.length})…` : 'See all…', () => openModal(picker, term), 'picker-action');
+            const seeAll = addItem(actions, found.length > shown.length ? `See all (${found.length})…` : 'See all…', () => openModal(picker, term), 'picker-action');
             const exact = found.some(option => plain(option.text) === plain(term));
-            let create = null;
-            if (addButton) {
-                create = addItem(actions, '+ ' + addButton.dataset.quickTitle + (term && !exact ? ` “${term}”` : ''),
-                    () => createNew(picker, exact ? '' : term), 'picker-action');
-            }
+            const [create] = addButtons.map(button =>
+                addItem(actions, '+ ' + button.dataset.quickTitle + (term && !exact ? ` “${term}”` : ''),
+                    () => createNew(button, exact ? '' : term), 'picker-action'));
+
+            place(); // sets the height first, so the highlighted item can be scrolled to
 
             const all = items();
             const selected = all.findIndex(item => item.getAttribute('aria-selected') === 'true');
@@ -158,13 +173,13 @@
             const box = current.input.getBoundingClientRect();
             const below = innerHeight - box.bottom - 8;
             const above = box.top - 8;
-            const up = below < 220 && above > below;
+            const up = below < 260 && above > below;
             const width = Math.min(Math.max(box.width, 260), innerWidth - 16);
             menu.style.width = width + 'px';
             menu.style.left = Math.max(8, Math.min(box.left, innerWidth - width - 8)) + 'px';
             menu.style.top = up ? 'auto' : box.bottom + 2 + 'px';
             menu.style.bottom = up ? innerHeight - box.top + 2 + 'px' : 'auto';
-            list.style.maxHeight = Math.min(260, (up ? above : below) - 80) + 'px';
+            list.style.maxHeight = Math.max(80, Math.min(260, (up ? above : below) - actions.offsetHeight)) + 'px';
         }
 
         function open(picker) {
@@ -175,7 +190,6 @@
                 menu.hidden = false;
                 picker.input.setAttribute('aria-expanded', 'true');
             }
-            place(); // before render(), so the highlighted item can be scrolled to
             render();
         }
 
@@ -208,8 +222,17 @@
         function openModal(picker, term) {
             current = picker;
             document.getElementById('pickerTitle').textContent = 'Choose: ' + name(picker);
-            newButton.classList.toggle('d-none', !picker.addButton);
-            newButton.textContent = picker.addButton ? '+ ' + picker.addButton.dataset.quickTitle : '';
+            newButtons.replaceChildren(...picker.addButtons.map(addButton => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-outline-primary text-nowrap';
+                button.textContent = '+ ' + addButton.dataset.quickTitle;
+                button.addEventListener('click', () => {
+                    createAfterClose = addButton;
+                    bootstrap.Modal.getInstance(modalEl).hide();
+                });
+                return button;
+            }));
             search.value = term;
             renderTable();
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -219,8 +242,9 @@
             const { select } = current;
             const columns = [...new Set([...select.options].flatMap(option => Object.keys(details(option))))];
             const found = matches(select, search.value);
+            const grouped = select.querySelector('optgroup') !== null;
 
-            modalEl.querySelector('thead tr').replaceChildren(...['Name', ...columns].map(title => {
+            modalEl.querySelector('thead tr').replaceChildren(...['Name', ...(grouped ? ['Type'] : []), ...columns].map(title => {
                 const th = document.createElement('th');
                 th.scope = 'col';
                 th.textContent = title;
@@ -232,7 +256,7 @@
                 row.tabIndex = 0;
                 row.dataset.value = option.value;
                 row.classList.toggle('table-primary', option.selected);
-                [option.text, ...columns.map(column => extra[column] || '—')].forEach(text => row.insertCell().textContent = text);
+                [option.text, ...(grouped ? [groupOf(option)] : []), ...columns.map(column => extra[column] || '—')].forEach(text => row.insertCell().textContent = text);
                 return row;
             }));
             document.getElementById('pickerEmpty').classList.toggle('d-none', found.length > 0);
@@ -257,21 +281,17 @@
         });
         modalEl.addEventListener('shown.bs.modal', () => search.focus());
 
-        let createAfterClose = false; // two popups cannot be open together
-        newButton.addEventListener('click', () => {
-            createAfterClose = true;
-            bootstrap.Modal.getInstance(modalEl).hide();
-        });
+        let createAfterClose = null; // "New" button clicked in this popup: two popups cannot be open together
         modalEl.addEventListener('hidden.bs.modal', () => {
-            if (createAfterClose) createNew(current, matches(current.select, search.value).length ? '' : search.value.trim());
+            if (createAfterClose) createNew(createAfterClose, matches(current.select, search.value).length ? '' : search.value.trim());
             else current.input.focus();
-            createAfterClose = false;
+            createAfterClose = null;
         });
 
         /** Opens the create form (partials.quick-add-modal), with the typed name filled in. */
-        function createNew(picker, typedName) {
-            picker.addButton.dataset.quickName = typedName;
-            picker.addButton.click();
+        function createNew(button, typedName) {
+            button.dataset.quickName = typedName;
+            button.click();
         }
 
         /* ---------- Turning a <select> into a field ---------- */
@@ -280,7 +300,7 @@
             if (select.picker) return;
             const box = select.closest('.input-group') ?? select;
             const input = document.createElement('input');
-            const picker = { select, input, addButton: box === select ? null : box.querySelector('[data-quick-add]') };
+            const picker = { select, input, addButtons: box === select ? [] : [...box.querySelectorAll('[data-quick-add]')] };
             select.picker = picker;
 
             input.type = 'text';

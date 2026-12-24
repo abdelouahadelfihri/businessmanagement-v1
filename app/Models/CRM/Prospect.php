@@ -116,6 +116,12 @@ class Prospect extends Model
 
     /* ---------------- Helpers ---------------- */
 
+    /** Extra columns when choosing one in a form (partials.picker). */
+    public function pickerDetails(): array
+    {
+        return ['Phone' => $this->phone, 'Email' => $this->email, 'City' => $this->city];
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, self::OPEN_STATUSES, true);

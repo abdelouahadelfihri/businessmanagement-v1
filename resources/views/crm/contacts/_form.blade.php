@@ -25,13 +25,13 @@
         <div class="col-md-8">
             <label class="form-label">Belongs to *</label>
             <div class="input-group">
-                <select name="owner" class="form-select {{ $err('owner') }}" required>
+                <select name="owner" data-picker="company" class="form-select {{ $err('owner') }}" required>
                     <option value="">Choose a customer, supplier or prospect</option>
                     @foreach($owners as $type => $list)
                         @if($list->isNotEmpty())
                             <optgroup label="{{ \App\Models\CRM\Contact::OWNER_TYPES[$type]['label'] }}s">
                                 @foreach($list as $owner)
-                                    <option value="{{ $type }}:{{ $owner->id }}" @selected($ownerKey === $type . ':' . $owner->id)>
+                                    <option value="{{ $type }}:{{ $owner->id }}" data-details="{{ json_encode($owner->pickerDetails()) }}" @selected($ownerKey === $type . ':' . $owner->id)>
                                         {{ $owner->name }} ({{ $owner->code }})
                                     </option>
                                 @endforeach

@@ -46,7 +46,9 @@ class CustomerController extends Controller
             return $customer;
         });
 
-        return $this->quickCreated($customer->id, "{$customer->name} ({$customer->code})") ?? redirect()
+        return $this->quickCreated($customer->id, "{$customer->name} ({$customer->code})", [
+            'details' => json_encode($customer->pickerDetails()),
+        ]) ?? redirect()
             ->route('masterdata.customers.show', $customer)
             ->with('success', "Customer {$customer->name} created.");
     }

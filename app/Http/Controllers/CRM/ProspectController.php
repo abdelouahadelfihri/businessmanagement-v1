@@ -68,7 +68,9 @@ class ProspectController extends Controller
             return $prospect;
         });
 
-        return $this->quickCreated($prospect->id, "{$prospect->name} ({$prospect->code})")
+        return $this->quickCreated($prospect->id, "{$prospect->name} ({$prospect->code})", [
+            'details' => json_encode($prospect->pickerDetails()),
+        ])
             ?? redirect()->route('crm.prospects.show', $prospect)->with('success', "Prospect {$prospect->name} created.");
     }
 
