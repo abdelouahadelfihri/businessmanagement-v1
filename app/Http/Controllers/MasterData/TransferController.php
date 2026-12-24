@@ -164,8 +164,8 @@ class TransferController extends Controller
             'lines' => $transfer->exists
                 ? $transfer->lines->map(fn($l) => ['product_id' => $l->product_id, 'quantity' => (float) $l->quantity])->all()
                 : [[]],
-            'warehouses' => Warehouse::ordered()->get(),
-            'products' => Product::orderBy('name')->get(['id', 'name']),
+            'warehouses' => Warehouse::with('location')->ordered()->get(),
+            'products' => Product::with('category')->orderBy('name')->get(['id', 'name', 'code', 'bar_code', 'category_id', 'sale_price']),
             // [warehouse id => [product id => quantity]], shown next to each line
             'stock' => WarehouseStock::where('quantity', '!=', 0)->get()
                 ->groupBy('warehouse_id')

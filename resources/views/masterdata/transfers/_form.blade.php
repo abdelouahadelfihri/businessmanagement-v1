@@ -22,10 +22,10 @@
         <div class="col-md-4">
             <label class="form-label" for="from_warehouse_id">From warehouse *</label>
             <div class="input-group">
-                <select name="from_warehouse_id" id="from_warehouse_id" class="form-select" required>
+                <select name="from_warehouse_id" id="from_warehouse_id" data-picker="warehouse" class="form-select" required>
                     <option value="">Select a warehouse</option>
                     @foreach($warehouses as $warehouse)
-                        <option value="{{ $warehouse->id }}" @selected($val('from_warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
+                        <option value="{{ $warehouse->id }}" data-details="{{ json_encode($warehouse->pickerDetails()) }}" @selected($val('from_warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
                     @endforeach
                 </select>
                 @include('partials.quick-add', ['route' => 'masterdata.warehouses.create', 'title' => 'New warehouse'])
@@ -34,10 +34,10 @@
         <div class="col-md-4">
             <label class="form-label" for="to_warehouse_id">To warehouse *</label>
             <div class="input-group">
-                <select name="to_warehouse_id" id="to_warehouse_id" class="form-select" required>
+                <select name="to_warehouse_id" id="to_warehouse_id" data-picker="warehouse" class="form-select" required>
                     <option value="">Select a warehouse</option>
                     @foreach($warehouses as $warehouse)
-                        <option value="{{ $warehouse->id }}" @selected($val('to_warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
+                        <option value="{{ $warehouse->id }}" data-details="{{ json_encode($warehouse->pickerDetails()) }}" @selected($val('to_warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
                     @endforeach
                 </select>
                 @include('partials.quick-add', ['route' => 'masterdata.warehouses.create', 'title' => 'New warehouse'])
@@ -64,7 +64,7 @@
             <table class="table table-bordered align-middle mb-0" id="linesTable">
                 <thead class="table-light">
                     <tr>
-                        <th>Product *</th>
+                        <th style="min-width:240px;">Product *</th>
                         <th class="text-end" style="width:150px;">In stock</th>
                         <th style="width:160px;">Quantity *</th>
                         <th style="width:60px;"></th>
@@ -117,7 +117,7 @@
                     const cell = row.querySelector('.in-stock');
                     const known = from.value && product;
                     const available = known ? Number((stock[from.value] || {})[product] || 0) : 0;
-                    const wanted = parseFloat(row.querySelector('input').value) || 0;
+                    const wanted = parseFloat(row.querySelector('input[type=number]').value) || 0;
                     cell.textContent = known ? available : '—';
                     cell.classList.toggle('text-danger', Boolean(known) && wanted > available);
                 });
