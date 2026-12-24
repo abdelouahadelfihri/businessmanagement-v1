@@ -120,6 +120,12 @@ class Warehouse extends Model
 
     /* ---------------- Helpers ---------------- */
 
+    /** Extra columns when choosing one in a form (partials.picker). */
+    public function pickerDetails(): array
+    {
+        return ['Code' => $this->code, 'Type' => $this->type_meta['label'], 'Location' => $this->location?->name];
+    }
+
     public function getTypeMetaAttribute(): array
     {
         return self::TYPES[$this->type] ?? ['label' => ucfirst((string) $this->type), 'icon' => 'bi-building', 'color' => 'secondary'];

@@ -49,7 +49,8 @@ class WarehouseController extends Controller
     {
         $warehouse = Warehouse::create($this->validated($request));
 
-        return redirect()->route('masterdata.warehouses.show', $warehouse)->with('success', "Warehouse {$warehouse->name} created.");
+        return $this->quickCreated($warehouse->id, $warehouse->name, ['details' => json_encode($warehouse->pickerDetails())])
+            ?? redirect()->route('masterdata.warehouses.show', $warehouse)->with('success', "Warehouse {$warehouse->name} created.");
     }
 
     public function show(Request $request, Warehouse $warehouse)

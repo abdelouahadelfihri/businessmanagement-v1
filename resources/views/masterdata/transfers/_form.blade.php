@@ -21,21 +21,27 @@
     <div class="card-body row g-3">
         <div class="col-md-4">
             <label class="form-label" for="from_warehouse_id">From warehouse *</label>
-            <select name="from_warehouse_id" id="from_warehouse_id" class="form-select" required>
-                <option value="">Select a warehouse</option>
-                @foreach($warehouses as $warehouse)
-                    <option value="{{ $warehouse->id }}" @selected($val('from_warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
-                @endforeach
-            </select>
+            <div class="input-group">
+                <select name="from_warehouse_id" id="from_warehouse_id" class="form-select" required>
+                    <option value="">Select a warehouse</option>
+                    @foreach($warehouses as $warehouse)
+                        <option value="{{ $warehouse->id }}" @selected($val('from_warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
+                    @endforeach
+                </select>
+                @include('partials.quick-add', ['route' => 'masterdata.warehouses.create', 'title' => 'New warehouse'])
+            </div>
         </div>
         <div class="col-md-4">
             <label class="form-label" for="to_warehouse_id">To warehouse *</label>
-            <select name="to_warehouse_id" id="to_warehouse_id" class="form-select" required>
-                <option value="">Select a warehouse</option>
-                @foreach($warehouses as $warehouse)
-                    <option value="{{ $warehouse->id }}" @selected($val('to_warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
-                @endforeach
-            </select>
+            <div class="input-group">
+                <select name="to_warehouse_id" id="to_warehouse_id" class="form-select" required>
+                    <option value="">Select a warehouse</option>
+                    @foreach($warehouses as $warehouse)
+                        <option value="{{ $warehouse->id }}" @selected($val('to_warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
+                    @endforeach
+                </select>
+                @include('partials.quick-add', ['route' => 'masterdata.warehouses.create', 'title' => 'New warehouse'])
+            </div>
         </div>
         <div class="col-md-4">
             <label class="form-label" for="transfer_date">Transfer date *</label>
@@ -102,7 +108,7 @@
             const stock = @json($stock);
             const from = document.getElementById('from_warehouse_id');
             const body = document.querySelector('#linesTable tbody');
-            const template = document.getElementById('lineTemplate').innerHTML;
+            const template = document.getElementById('lineTemplate');
             let next = {{ count($rows) }};
 
             function refresh() {
@@ -118,7 +124,7 @@
             }
 
             document.getElementById('addLine').addEventListener('click', () => {
-                body.insertAdjacentHTML('beforeend', template.replaceAll('__i__', next++));
+                body.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__i__', next++));
                 refresh();
             });
             body.addEventListener('click', e => {

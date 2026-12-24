@@ -83,15 +83,20 @@
             <div class="card-body">
                 <div class="mb-3">
                     <label for="role_id" class="form-label">Role</label>
-                    <select name="role_id" id="role_id" class="form-select @error('role_id') is-invalid @enderror" @disabled($self)>
-                        <option value="">— No role (no access) —</option>
-                        @foreach($roles as $role)
-                            <option value="{{ $role->id }}" @selected(old('role_id', $user->role_id) == $role->id)>
-                                {{ $role->name }}{{ $role->is_super ? ' — full access' : '' }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('role_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    <div class="input-group has-validation">
+                        <select name="role_id" id="role_id" class="form-select @error('role_id') is-invalid @enderror" @disabled($self)>
+                            <option value="">— No role (no access) —</option>
+                            @foreach($roles as $role)
+                                <option value="{{ $role->id }}" @selected(old('role_id', $user->role_id) == $role->id)>
+                                    {{ $role->name }}{{ $role->is_super ? ' — full access' : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @unless($self)
+                            @include('partials.quick-add', ['route' => 'admin.roles.create', 'title' => 'New role'])
+                        @endunless
+                        @error('role_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
                     @if($self)
                         <input type="hidden" name="role_id" value="{{ $user->role_id }}">
                         <div class="form-text">You cannot change your own role.</div>

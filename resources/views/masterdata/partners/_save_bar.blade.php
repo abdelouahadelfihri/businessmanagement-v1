@@ -1,7 +1,7 @@
 {{-- Always visible while scrolling the form. Expects $cancel and $label. --}}
 <div class="partner-save-bar d-flex justify-content-end align-items-center gap-2 bg-white border rounded shadow-sm p-3 mb-3">
     <span class="text-muted small me-auto" id="unsavedNote" hidden><i class="bi bi-circle-fill text-warning"></i> Unsaved changes</span>
-    <a href="{{ $cancel }}" class="btn btn-outline-secondary">Cancel</a>
+    <a href="{{ $cancel }}" class="btn btn-outline-secondary" data-quick-cancel>Cancel</a>
     <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> {{ $label }}</button>
 </div>
 

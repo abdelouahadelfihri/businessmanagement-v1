@@ -75,6 +75,12 @@ class Location extends Model
 
     /* ---------------- Helpers ---------------- */
 
+    /** Extra columns when choosing one in a form (partials.picker). */
+    public function pickerDetails(): array
+    {
+        return ['Code' => $this->code, 'Type' => $this->type_meta['label'], 'City' => $this->city];
+    }
+
     public function getTypeMetaAttribute(): array
     {
         return self::TYPES[$this->type] ?? self::TYPES['other'];

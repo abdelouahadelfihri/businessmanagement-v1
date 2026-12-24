@@ -40,17 +40,17 @@
 
         <div class="col-md-6">
             <label class="form-label">Location</label>
-            <select name="location_id" class="form-select {{ $err('location_id') }}">
-                <option value="">— None —</option>
-                @foreach($locations as $location)
-                    <option value="{{ $location->location_id }}" @selected($val('location_id') == $location->location_id)>
-                        {{ $location->name }}{{ $location->address ? ' — ' . \Illuminate\Support\Str::limit($location->address, 40) : '' }}
-                    </option>
-                @endforeach
-            </select>
-            @canroute('masterdata.locations.create')
-                <div class="form-text">Missing? <a href="{{ route('masterdata.locations.create') }}" target="_blank">Add a location</a>, then reload this page.</div>
-            @endcanroute
+            <div class="input-group">
+                <select name="location_id" data-picker="location" class="form-select {{ $err('location_id') }}">
+                    <option value="">— None —</option>
+                    @foreach($locations as $location)
+                        <option value="{{ $location->location_id }}" data-details="{{ json_encode($location->pickerDetails()) }}" @selected($val('location_id') == $location->location_id)>
+                            {{ $location->name }}{{ $location->address ? ' — ' . \Illuminate\Support\Str::limit($location->address, 40) : '' }}
+                        </option>
+                    @endforeach
+                </select>
+                @include('partials.quick-add', ['route' => 'masterdata.locations.create', 'title' => 'New location'])
+            </div>
         </div>
         <div class="col-md-6 d-flex flex-column justify-content-end gap-1">
             <div class="form-check form-switch">
@@ -147,7 +147,7 @@
 </div>
 
 <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mb-5">
-    <a href="{{ $w->exists ? route('masterdata.warehouses.show', $w) : route('masterdata.warehouses.index') }}" class="btn btn-outline-secondary">Cancel</a>
+    <a href="{{ $w->exists ? route('masterdata.warehouses.show', $w) : route('masterdata.warehouses.index') }}" class="btn btn-outline-secondary" data-quick-cancel>Cancel</a>
     <button type="submit" class="btn btn-primary">
         <i class="bi bi-save"></i> {{ $w->exists ? 'Update warehouse' : 'Save warehouse' }}
     </button>

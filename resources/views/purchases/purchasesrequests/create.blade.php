@@ -12,6 +12,16 @@
         </div>
         <div class="card shadow-sm">
             <div class="card-body">
+                @if($errors->any())
+                    <div class="alert alert-danger">
+                        <ul class="mb-0">
+                            @foreach(array_unique($errors->all()) as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <form method="POST" action="{{ route('purchases.purchasesrequests.store') }}" enctype="multipart/form-data"
                     id="prForm">
                     @csrf
@@ -20,12 +30,13 @@
                     <div class="mb-3">
                         <label class="form-label">Supplier</label>
                         <div class="input-group">
-                            <input type="hidden" name="supplier_id" id="supplier_id" value="{{ old('supplier_id') }}">
-                            <input type="text" id="supplier_name" class="form-control" readonly>
-                            <button type="button" class="btn btn-secondary" data-bs-toggle="modal"
-                                data-bs-target="#supplierModal">
-                                Select Supplier
-                            </button>
+                            <select name="supplier_id" id="supplier_id" class="form-select @error('supplier_id') is-invalid @enderror" required>
+                                <option value="">Select a supplier</option>
+                                @foreach($suppliers as $supplier)
+                                    <option value="{{ $supplier->id }}" @selected(old('supplier_id') == $supplier->id)>{{ $supplier->name }} ({{ $supplier->code }})</option>
+                                @endforeach
+                            </select>
+                            @include('partials.quick-add', ['route' => 'masterdata.suppliers.create', 'title' => 'New supplier'])
                         </div>
                         @error('supplier_id')
                             <div class="text-danger small mt-1">{{ $message }}</div>
@@ -102,12 +113,12 @@
                             <table class="table table-bordered align-middle" id="linesTable">
                                 <thead class="table-light">
                                     <tr>
-                                        <th style="min-width:200px;">Product</th>
+                                        <th style="min-width:240px;">Product</th>
                                         <th style="min-width:180px;">Description</th>
-                                        <th style="width:100px;">Unit</th>
-                                        <th style="width:110px;">Quantity</th>
-                                        <th style="width:130px;">Unit Price</th>
-                                        <th style="width:130px;">Total</th>
+                                        <th style="min-width:100px;">Unit</th>
+                                        <th style="min-width:110px;">Quantity</th>
+                                        <th style="min-width:130px;">Unit Price</th>
+                                        <th style="min-width:130px;">Total</th>
                                         <th style="width:50px;"></th>
                                     </tr>
                                 </thead>
@@ -153,110 +164,6 @@
             </div>
         </div>
     </div>
-    @include('modals.supplier-picker')
 @endsection
 
-@push('scripts')
-    <script>
-        (function () {
-            const products = @json($products ?? []);
-
-            let rowIndex = 0;
-            const linesBody = document.getElementById('linesBody');
-            const grandTotalDisplay = document.getElementById('grandTotalDisplay');
-
-            function buildProductOptions(selectedId) {
-                let options = '<option value="">-- Free text --</option>';
-                products.forEach(p => {
-                    const selected = (selectedId && String(selectedId) === String(p.id)) ? 'selected' : '';
-                    options += `<option value="${p.id}" ${selected}>${p.name}</option>`;
-                });
-                return options;
-            }
-
-            function addRow() {
-                const tr = document.createElement('tr');
-                tr.dataset.index = rowIndex;
-
-                tr.innerHTML = `
-                    <td>
-                        <select name="lines[${rowIndex}][product_id]" class="form-select product-select">
-                            ${buildProductOptions()}
-                        </select>
-                    </td>
-                    <td>
-                        <input type="text" name="lines[${rowIndex}][description]" class="form-control">
-                    </td>
-                    <td>
-                        <input type="text" name="lines[${rowIndex}][unit]" class="form-control" placeholder="pcs">
-                    </td>
-                    <td>
-                        <input type="number" step="0.01" min="0" name="lines[${rowIndex}][quantity]" class="form-control qty-input" value="1" required>
-                    </td>
-                    <td>
-                        <input type="number" step="0.01" min="0" name="lines[${rowIndex}][unit_price]" class="form-control price-input" value="0" required>
-                    </td>
-                    <td>
-                        <input type="text" class="form-control line-total-display" value="0.00" readonly tabindex="-1">
-                    </td>
-                    <td class="text-center">
-                        <button type="button" class="btn btn-sm btn-outline-danger remove-line-btn">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </td>
-                `;
-
-                linesBody.appendChild(tr);
-                rowIndex++;
-                recalcAll();
-            }
-
-            function recalcRow(tr) {
-                const qty = parseFloat(tr.querySelector('.qty-input').value) || 0;
-                const price = parseFloat(tr.querySelector('.price-input').value) || 0;
-                const total = qty * price;
-                tr.querySelector('.line-total-display').value = total.toFixed(2);
-                return total;
-            }
-
-            function recalcAll() {
-                let grandTotal = 0;
-                linesBody.querySelectorAll('tr').forEach(tr => {
-                    grandTotal += recalcRow(tr);
-                });
-                grandTotalDisplay.textContent = grandTotal.toFixed(2);
-            }
-
-            document.getElementById('addLineBtn').addEventListener('click', addRow);
-
-            linesBody.addEventListener('input', function (e) {
-                if (e.target.classList.contains('qty-input') || e.target.classList.contains('price-input')) {
-                    recalcAll();
-                }
-            });
-
-            linesBody.addEventListener('change', function (e) {
-                if (e.target.classList.contains('product-select')) {
-                    const selected = e.target.options[e.target.selectedIndex];
-                    const price = selected.getAttribute('data-price');
-                    if (price) {
-                        const tr = e.target.closest('tr');
-                        tr.querySelector('.price-input').value = parseFloat(price).toFixed(2);
-                        recalcAll();
-                    }
-                }
-            });
-
-            linesBody.addEventListener('click', function (e) {
-                const btn = e.target.closest('.remove-line-btn');
-                if (btn) {
-                    btn.closest('tr').remove();
-                    recalcAll();
-                }
-            });
-
-            // Start with one empty row
-            addRow();
-        })();
-    </script>
-@endpush
+@include('purchases.purchasesrequests._lines_script', ['lines' => array_values((array) old('lines', []))])

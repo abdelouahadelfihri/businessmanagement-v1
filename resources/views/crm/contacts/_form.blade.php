@@ -24,20 +24,27 @@
     <div class="card-body row g-3">
         <div class="col-md-8">
             <label class="form-label">Belongs to *</label>
-            <select name="owner" class="form-select {{ $err('owner') }}" required>
-                <option value="">Choose a customer, supplier or prospect</option>
-                @foreach($owners as $type => $list)
-                    @if($list->isNotEmpty())
-                        <optgroup label="{{ \App\Models\CRM\Contact::OWNER_TYPES[$type]['label'] }}s">
-                            @foreach($list as $owner)
-                                <option value="{{ $type }}:{{ $owner->id }}" @selected($ownerKey === $type . ':' . $owner->id)>
-                                    {{ $owner->name }} ({{ $owner->code }})
-                                </option>
-                            @endforeach
-                        </optgroup>
-                    @endif
-                @endforeach
-            </select>
+            <div class="input-group">
+                <select name="owner" class="form-select {{ $err('owner') }}" required>
+                    <option value="">Choose a customer, supplier or prospect</option>
+                    @foreach($owners as $type => $list)
+                        @if($list->isNotEmpty())
+                            <optgroup label="{{ \App\Models\CRM\Contact::OWNER_TYPES[$type]['label'] }}s">
+                                @foreach($list as $owner)
+                                    <option value="{{ $type }}:{{ $owner->id }}" @selected($ownerKey === $type . ':' . $owner->id)>
+                                        {{ $owner->name }} ({{ $owner->code }})
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        @endif
+                    @endforeach
+                </select>
+                @include('partials.quick-add-menu', ['items' => [
+                    ['route' => 'masterdata.customers.create', 'title' => 'New customer', 'group' => 'Customers', 'prefix' => 'customer:'],
+                    ['route' => 'masterdata.suppliers.create', 'title' => 'New supplier', 'group' => 'Suppliers', 'prefix' => 'supplier:'],
+                    ['route' => 'crm.prospects.create', 'title' => 'New prospect', 'group' => 'Prospects', 'prefix' => 'prospect:'],
+                ]])
+            </div>
         </div>
         <div class="col-md-4 d-flex flex-column justify-content-end gap-1">
             <div class="form-check form-switch">

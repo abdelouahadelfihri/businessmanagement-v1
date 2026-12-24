@@ -114,6 +114,17 @@ class Product extends Model
         return (float) $this->warehouseStocks()->sum('quantity');
     }
 
+    /** Extra columns when choosing one in a form (partials.picker). */
+    public function pickerDetails(): array
+    {
+        return [
+            'Code' => $this->code,
+            'Barcode' => $this->bar_code,
+            'Category' => $this->category?->name,
+            'Sale price' => number_format((float) $this->sale_price, 2, '.', ' '),
+        ];
+    }
+
     /** Short unit label for documents (abbreviation, else name). */
     public function getUnitLabelAttribute(): ?string
     {

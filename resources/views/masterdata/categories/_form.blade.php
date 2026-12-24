@@ -35,12 +35,15 @@
 
                 <div class="col-md-8">
                     <label class="form-label">Parent category</label>
-                    <select name="parent_id" class="form-select {{ $err('parent_id') }}">
-                        <option value="">— None (top level) —</option>
-                        @foreach($parents as $parent)
-                            <option value="{{ $parent->id }}" @selected($val('parent_id') == $parent->id)>{{ $parent->full_name }}</option>
-                        @endforeach
-                    </select>
+                    <div class="input-group">
+                        <select name="parent_id" data-picker="parent category" class="form-select {{ $err('parent_id') }}">
+                            <option value="">— None (top level) —</option>
+                            @foreach($parents as $parent)
+                                <option value="{{ $parent->id }}" data-details="{{ json_encode($parent->pickerDetails()) }}" @selected($val('parent_id') == $parent->id)>{{ $parent->full_name }}</option>
+                            @endforeach
+                        </select>
+                        @include('partials.quick-add', ['route' => 'masterdata.categories.create', 'title' => 'New parent category'])
+                    </div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Display order</label>
@@ -112,7 +115,7 @@
 
 <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mb-5">
     <a href="{{ $c->exists ? route('masterdata.categories.show', $c) : route('masterdata.categories.index') }}"
-        class="btn btn-outline-secondary">Cancel</a>
+        class="btn btn-outline-secondary" data-quick-cancel>Cancel</a>
     <button type="submit" class="btn btn-primary">
         <i class="bi bi-save"></i> {{ $c->exists ? 'Update category' : 'Save category' }}
     </button>

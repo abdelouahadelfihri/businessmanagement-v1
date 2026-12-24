@@ -41,7 +41,10 @@ class CategoryController extends Controller
     {
         $category = Category::create($this->validated($request));
 
-        return redirect()
+        return $this->quickCreated($category->id, $category->full_name, [
+            'tax' => $category->default_tax_rate !== null ? (float) $category->default_tax_rate : '',
+            'details' => json_encode($category->pickerDetails()),
+        ]) ?? redirect()
             ->route('masterdata.categories.show', $category)
             ->with('success', "Category {$category->name} created.");
     }
@@ -117,7 +120,7 @@ class CategoryController extends Controller
         $excluded = $category ? $category->descendantIds() : [];
 
         return [
-            'parents' => Category::whereNotIn('id', $excluded)->ordered()->get(['id', 'name', 'parent_id']),
+            'parents' => Category::with('parent')->whereNotIn('id', $excluded)->ordered()->get(['id', 'code', 'name', 'parent_id', 'default_tax_rate']),
         ];
     }
 

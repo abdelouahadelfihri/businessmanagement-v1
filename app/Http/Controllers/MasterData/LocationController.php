@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MasterData\Location;
 use App\Models\MasterData\WarehouseStock;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class LocationController extends Controller
@@ -37,7 +38,10 @@ class LocationController extends Controller
     {
         $location = Location::create($this->validated($request));
 
-        return redirect()->route('masterdata.locations.show', $location)->with('success', "Location {$location->name} created.");
+        $address = $location->address ? ' — ' . Str::limit($location->address, 40) : '';
+
+        return $this->quickCreated($location->location_id, $location->name . $address, ['details' => json_encode($location->pickerDetails())])
+            ?? redirect()->route('masterdata.locations.show', $location)->with('success', "Location {$location->name} created.");
     }
 
     public function show(Location $location)

@@ -58,25 +58,31 @@
 
         <div class="col-sm-6 col-md-3">
             <label class="form-label">Category</label>
-            <select name="category_id" class="form-select {{ $err('category_id') }}">
-                <option value="">— None —</option>
-                @foreach($categories as $category)
-                    <option value="{{ $category->id }}" data-tax="{{ $category->default_tax_rate !== null ? (float) $category->default_tax_rate : '' }}"
-                        @selected($val('category_id') == $category->id)>{{ $category->full_name }}</option>
-                @endforeach
-            </select>
+            <div class="input-group">
+                <select name="category_id" data-picker="category" class="form-select {{ $err('category_id') }}">
+                    <option value="">— None —</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" data-tax="{{ $category->default_tax_rate !== null ? (float) $category->default_tax_rate : '' }}"
+                            data-details="{{ json_encode($category->pickerDetails()) }}" @selected($val('category_id') == $category->id)>{{ $category->full_name }}</option>
+                    @endforeach
+                </select>
+                @include('partials.quick-add', ['route' => 'masterdata.categories.create', 'title' => 'New category'])
+            </div>
         </div>
 
         <div class="col-sm-6 col-md-3">
             <label class="form-label">Unit</label>
-            <select name="unit_id" class="form-select {{ $err('unit_id') }}">
-                <option value="">— None —</option>
-                @foreach($units as $unit)
-                    <option value="{{ $unit->unit_id }}" @selected($val('unit_id') == $unit->unit_id)>
-                        {{ $unit->name }}{{ $unit->abbreviation ? ' (' . $unit->abbreviation . ')' : '' }}
-                    </option>
-                @endforeach
-            </select>
+            <div class="input-group">
+                <select name="unit_id" data-picker="unit" class="form-select {{ $err('unit_id') }}">
+                    <option value="">— None —</option>
+                    @foreach($units as $unit)
+                        <option value="{{ $unit->unit_id }}" data-details="{{ json_encode($unit->pickerDetails()) }}" @selected($val('unit_id') == $unit->unit_id)>
+                            {{ $unit->name }}{{ $unit->abbreviation ? ' (' . $unit->abbreviation . ')' : '' }}
+                        </option>
+                    @endforeach
+                </select>
+                @include('partials.quick-add', ['route' => 'masterdata.units.create', 'title' => 'New unit'])
+            </div>
         </div>
 
         <div class="col-12 d-none" id="scannerBox">
@@ -167,14 +173,17 @@
                 </div>
                 <div class="col-sm-6">
                     <label class="form-label">Preferred supplier</label>
-                    <select name="preferred_supplier_id" class="form-select {{ $err('preferred_supplier_id') }}">
-                        <option value="">— None —</option>
-                        @foreach($suppliers as $supplier)
-                            <option value="{{ $supplier->id }}" @selected($val('preferred_supplier_id') == $supplier->id)>
-                                {{ $supplier->name }} ({{ $supplier->code }})
-                            </option>
-                        @endforeach
-                    </select>
+                    <div class="input-group">
+                        <select name="preferred_supplier_id" data-picker="supplier" class="form-select {{ $err('preferred_supplier_id') }}">
+                            <option value="">— None —</option>
+                            @foreach($suppliers as $supplier)
+                                <option value="{{ $supplier->id }}" data-details="{{ json_encode($supplier->pickerDetails()) }}" @selected($val('preferred_supplier_id') == $supplier->id)>
+                                    {{ $supplier->name }} ({{ $supplier->code }})
+                                </option>
+                            @endforeach
+                        </select>
+                        @include('partials.quick-add', ['route' => 'masterdata.suppliers.create', 'title' => 'New supplier'])
+                    </div>
                 </div>
                 <div class="col-sm-6 stock-field">
                     <label class="form-label">Weight</label>
@@ -200,7 +209,7 @@
 
 <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mb-5">
     <a href="{{ $p->exists ? route('masterdata.products.show', $p) : route('masterdata.products.index') }}"
-        class="btn btn-outline-secondary">Cancel</a>
+        class="btn btn-outline-secondary" data-quick-cancel>Cancel</a>
     <button type="submit" class="btn btn-primary">
         <i class="bi bi-save"></i> {{ $p->exists ? 'Update product' : 'Save product' }}
     </button>

@@ -150,7 +150,7 @@
 @include('crm.contacts._editor', ['owner' => $pr])
 
 <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mb-5">
-    <a href="{{ $pr->exists ? route('crm.prospects.show', $pr) : route('crm.prospects.index') }}" class="btn btn-outline-secondary">Cancel</a>
+    <a href="{{ $pr->exists ? route('crm.prospects.show', $pr) : route('crm.prospects.index') }}" class="btn btn-outline-secondary" data-quick-cancel>Cancel</a>
     <button type="submit" class="btn btn-primary">
         <i class="bi bi-save"></i> {{ $pr->exists ? 'Update prospect' : 'Save prospect' }}
     </button>

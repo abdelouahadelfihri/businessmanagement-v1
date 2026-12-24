@@ -95,6 +95,12 @@ class Unit extends Model
 
     /* ---------------- Helpers ---------------- */
 
+    /** Extra columns when choosing one in a form (partials.picker). */
+    public function pickerDetails(): array
+    {
+        return ['Type' => $this->type_label, 'Conversion' => $this->conversion_text];
+    }
+
     public function getLabelAttribute(): string
     {
         return $this->abbreviation ? "{$this->name} ({$this->abbreviation})" : $this->name;

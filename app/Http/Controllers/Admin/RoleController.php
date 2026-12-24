@@ -37,7 +37,8 @@ class RoleController extends Controller
         $data = $this->validated($request);
         $role = Role::create($data);
 
-        return redirect()->route('admin.roles.index')->with('success', "Role {$role->name} created.");
+        return $this->quickCreated($role->id, $role->name)
+            ?? redirect()->route('admin.roles.index')->with('success', "Role {$role->name} created.");
     }
 
     public function show(Role $role)

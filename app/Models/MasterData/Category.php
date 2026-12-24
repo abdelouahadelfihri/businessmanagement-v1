@@ -89,6 +89,12 @@ class Category extends Model
 
     /* ---------------- Helpers ---------------- */
 
+    /** Extra columns when choosing one in a form (partials.picker). */
+    public function pickerDetails(): array
+    {
+        return ['Code' => $this->code, 'Default VAT' => $this->default_tax_rate !== null ? (float) $this->default_tax_rate . ' %' : null];
+    }
+
     /** "Parent › Child" path. */
     public function getFullNameAttribute(): string
     {

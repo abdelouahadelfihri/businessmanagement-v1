@@ -232,11 +232,14 @@
         .contact-avatar-lg { width: 60px; height: 60px; font-size: 1.3rem; }
         .min-w-0 { min-width: 0; }
         @media (min-width: 768px) { .border-end-md { border-right: 1px solid var(--bs-border-color); } }
+
+        /* Create page opened in a popup from another form (partials.quick-add) */
+        .quick .sidebar, .quick .topbar, .quick .content h1 { display: none !important; }
     </style>
     @stack('styles')
 </head>
 
-<body>
+<body @class(['quick' => request()->boolean('quick')])>
 
     <div class="layout">
 
@@ -1208,6 +1211,8 @@
             });
         })();
     </script>
+    @include('partials.quick-add-modal')
+    @include('partials.picker')
     @stack('scripts')
 </body>
 

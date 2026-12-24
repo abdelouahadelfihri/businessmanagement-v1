@@ -49,7 +49,7 @@ class ProductController extends Controller
     {
         $product = Product::create($this->validated($request));
 
-        return redirect()
+        return $this->quickCreated($product->id, $product->name, ['details' => json_encode($product->pickerDetails())]) ?? redirect()
             ->route('masterdata.products.show', $product)
             ->with('success', "Product {$product->name} created.");
     }
@@ -100,9 +100,9 @@ class ProductController extends Controller
     private function formData(): array
     {
         return [
-            'categories' => Category::with('parent')->ordered()->get(['id', 'name', 'parent_id', 'default_tax_rate']),
-            'units' => Unit::orderBy('name')->get(),
-            'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']),
+            'categories' => Category::with('parent')->ordered()->get(['id', 'code', 'name', 'parent_id', 'default_tax_rate']),
+            'units' => Unit::with('baseUnit')->orderBy('name')->get(),
+            'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'phone', 'mobile', 'email', 'city']),
         ];
     }
 

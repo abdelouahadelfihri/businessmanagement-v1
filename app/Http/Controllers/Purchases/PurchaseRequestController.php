@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Purchases;
 use App\Models\Purchases\PurchaseRequest;
 use App\Models\MasterData\Supplier;
 use App\Models\MasterData\Product;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,10 @@ use App\Http\Controllers\Controller;
 
 class PurchaseRequestController extends Controller
 {
+    private const LINE_MESSAGES = [
+        'lines.*.description.required_without' => 'Choose a product or enter a description on every line.',
+    ];
+
     public function index(Request $request)
     {
         $query = PurchaseRequest::with(['supplier:id,name', 'requestedBy:id,name']);
@@ -60,11 +65,12 @@ class PurchaseRequestController extends Controller
             'attachment' => 'nullable|file|max:10240',
             'lines' => 'required|array|min:1',
             'lines.*.product_id' => 'nullable|exists:products,id',
-            'lines.*.description' => 'nullable|string',
+            'lines.*.description' => 'nullable|required_without:lines.*.product_id|string',
             'lines.*.unit' => 'nullable|string',
             'lines.*.quantity' => 'required|numeric|min:0.01',
             'lines.*.unit_price' => 'required|numeric|min:0',
-        ]);
+        ], self::LINE_MESSAGES);
+        $validated['currency'] = $validated['currency'] ?? Settings::defaultCurrency();
 
         $validated['pr_number'] = $this->generatePrNumber();
         $validated['requested_by'] = Auth::id();
@@ -138,11 +144,12 @@ class PurchaseRequestController extends Controller
             'attachment' => 'nullable|file|max:10240',
             'lines' => 'required|array|min:1',
             'lines.*.product_id' => 'nullable|exists:products,id',
-            'lines.*.description' => 'nullable|string',
+            'lines.*.description' => 'nullable|required_without:lines.*.product_id|string',
             'lines.*.unit' => 'nullable|string',
             'lines.*.quantity' => 'required|numeric|min:0.01',
             'lines.*.unit_price' => 'required|numeric|min:0',
-        ]);
+        ], self::LINE_MESSAGES);
+        $validated['currency'] = $validated['currency'] ?? Settings::defaultCurrency();
 
         if ($request->hasFile('attachment')) {
             if ($purchaseRequest->attachment) {

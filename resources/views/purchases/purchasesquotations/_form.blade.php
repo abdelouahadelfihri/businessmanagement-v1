@@ -60,7 +60,10 @@
 <div class="card shadow-sm mb-3">
     <div class="card-header d-flex justify-content-between align-items-center gap-2">
         <span class="fw-semibold">Suppliers to ask * <span class="badge bg-primary" id="supplierCount">0</span></span>
-        <input type="search" id="supplierFilter" class="form-control form-control-sm" style="max-width:220px;" placeholder="Find a supplier..." aria-label="Find a supplier">
+        <div class="input-group input-group-sm" id="supplierTools" style="max-width:260px;">
+            <input type="search" id="supplierFilter" class="form-control" placeholder="Find a supplier..." aria-label="Find a supplier">
+            @include('partials.quick-add', ['route' => 'masterdata.suppliers.create', 'title' => 'New supplier'])
+        </div>
     </div>
     <div class="card-body">
         <div class="row g-2" id="supplierList" style="max-height:220px; overflow-y:auto;">
@@ -73,7 +76,7 @@
                     </div>
                 </div>
             @empty
-                <p class="text-muted mb-0">No suppliers yet.</p>
+                <p class="text-muted mb-0" id="noSuppliers">No suppliers yet.</p>
             @endforelse
         </div>
     </div>
@@ -89,7 +92,7 @@
             <table class="table table-bordered align-middle mb-0" id="linesTable">
                 <thead class="table-light">
                     <tr>
-                        <th style="min-width:180px;">Product *</th>
+                        <th style="min-width:240px;">Product *</th>
                         <th style="min-width:200px;">Description *</th>
                         <th style="width:110px;">Unit</th>
                         <th style="width:140px;">Quantity *</th>
@@ -105,6 +108,15 @@
         </div>
     </div>
 </div>
+
+<template id="supplierTemplate">
+    <div class="col-md-4 supplier-item">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="suppliers[]" checked>
+            <label class="form-check-label"></label>
+        </div>
+    </div>
+</template>
 
 <template id="lineTemplate">
     @include('purchases.purchasesquotations._line', ['i' => '__i__', 'row' => []])
@@ -140,7 +152,7 @@
     <script>
         (function () {
             const body = document.querySelector('#linesTable tbody');
-            const template = document.getElementById('lineTemplate').innerHTML;
+            const template = document.getElementById('lineTemplate');
             const list = document.getElementById('supplierList');
             let next = {{ count($rows) }};
 
@@ -148,14 +160,31 @@
             list.addEventListener('change', count);
             count();
 
-            document.getElementById('supplierFilter').addEventListener('input', e => {
-                const term = e.target.value.trim().toLowerCase();
+            const filter = document.getElementById('supplierFilter');
+            filter.addEventListener('input', () => {
+                const term = filter.value.trim().toLowerCase();
                 list.querySelectorAll('.supplier-item').forEach(item =>
                     item.classList.toggle('d-none', !item.textContent.toLowerCase().includes(term)));
             });
 
+            // Supplier created with the "+" button: listed first, already ticked
+            document.getElementById('supplierTools').addEventListener('quick-created', e => {
+                const item = document.getElementById('supplierTemplate').content.cloneNode(true);
+                const input = item.querySelector('input');
+                const label = item.querySelector('label');
+                input.value = e.detail.id;
+                input.id = label.htmlFor = 'supplier' + e.detail.id;
+                label.textContent = e.detail.label;
+                document.getElementById('noSuppliers')?.remove();
+                list.prepend(item);
+                list.scrollTop = 0;
+                filter.value = '';
+                filter.dispatchEvent(new Event('input'));
+                count();
+            });
+
             document.getElementById('addLine').addEventListener('click', () =>
-                body.insertAdjacentHTML('beforeend', template.replaceAll('__i__', next++)));
+                body.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__i__', next++)));
             body.addEventListener('click', e => {
                 if (e.target.closest('.remove-line') && body.rows.length > 1) e.target.closest('tr').remove();
             });

@@ -53,7 +53,10 @@ class UnitController extends Controller
     {
         $unit = Unit::create($this->validated($request));
 
-        return redirect()->route('masterdata.units.show', $unit)->with('success', "Unit {$unit->name} created.");
+        return $this->quickCreated($unit->unit_id, $unit->label, [
+            'type' => $unit->type, 'short' => $unit->short, 'details' => json_encode($unit->pickerDetails()),
+        ])
+            ?? redirect()->route('masterdata.units.show', $unit)->with('success', "Unit {$unit->name} created.");
     }
 
     public function show(Unit $unit)
@@ -150,7 +153,7 @@ class UnitController extends Controller
         $excluded = $unit ? $unit->descendantIds() : [];
 
         return [
-            'baseUnits' => Unit::whereNotIn('unit_id', $excluded)->orderBy('type')->orderBy('name')->get(),
+            'baseUnits' => Unit::with('baseUnit')->whereNotIn('unit_id', $excluded)->orderBy('type')->orderBy('name')->get(),
         ];
     }
 

@@ -49,7 +49,9 @@ class SupplierController extends Controller
             return $supplier;
         });
 
-        return redirect()
+        return $this->quickCreated($supplier->id, "{$supplier->name} ({$supplier->code})", [
+            'details' => json_encode($supplier->pickerDetails()),
+        ]) ?? redirect()
             ->route('masterdata.suppliers.show', $supplier)
             ->with('success', "Supplier {$supplier->name} created.");
     }

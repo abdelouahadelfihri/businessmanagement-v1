@@ -130,7 +130,7 @@
 </div>
 
 <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mb-5">
-    <a href="{{ $l->exists ? route('masterdata.locations.show', $l) : route('masterdata.locations.index') }}" class="btn btn-outline-secondary">Cancel</a>
+    <a href="{{ $l->exists ? route('masterdata.locations.show', $l) : route('masterdata.locations.index') }}" class="btn btn-outline-secondary" data-quick-cancel>Cancel</a>
     <button type="submit" class="btn btn-primary">
         <i class="bi bi-save"></i> {{ $l->exists ? 'Update location' : 'Save location' }}
     </button>

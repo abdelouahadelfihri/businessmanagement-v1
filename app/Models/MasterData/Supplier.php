@@ -124,6 +124,12 @@ class Supplier extends Model
 
     /* ---------------- Helpers ---------------- */
 
+    /** Extra columns when choosing one in a form (partials.picker). */
+    public function pickerDetails(): array
+    {
+        return ['Phone' => $this->phone ?: $this->mobile, 'Email' => $this->email, 'City' => $this->city];
+    }
+
     /** Amount we still owe this supplier on validated invoices. */
     public function amountDue(): float
     {

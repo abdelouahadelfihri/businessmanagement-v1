@@ -16,21 +16,27 @@
                 <div class="card-body row g-3">
                     <div class="col-md-6">
                         <label class="form-label" for="product_id">Product *</label>
-                        <select name="product_id" id="product_id" class="form-select" required>
-                            <option value="">Select a product</option>
-                            @foreach($products as $product)
-                                <option value="{{ $product->id }}" @selected(old('product_id') == $product->id)>{{ $product->name }}</option>
-                            @endforeach
-                        </select>
+                        <div class="input-group">
+                            <select name="product_id" id="product_id" data-picker="product" class="form-select" required>
+                                <option value="">Select a product</option>
+                                @foreach($products as $product)
+                                    <option value="{{ $product->id }}" data-details="{{ json_encode($product->pickerDetails()) }}" @selected(old('product_id') == $product->id)>{{ $product->name }}</option>
+                                @endforeach
+                            </select>
+                            @include('partials.quick-add', ['route' => 'masterdata.products.create', 'title' => 'New product'])
+                        </div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="warehouse_id">Warehouse *</label>
-                        <select name="warehouse_id" id="warehouse_id" class="form-select" required>
-                            <option value="">Select a warehouse</option>
-                            @foreach($warehouses as $warehouse)
-                                <option value="{{ $warehouse->id }}" @selected(old('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
-                            @endforeach
-                        </select>
+                        <div class="input-group">
+                            <select name="warehouse_id" id="warehouse_id" data-picker="warehouse" class="form-select" required>
+                                <option value="">Select a warehouse</option>
+                                @foreach($warehouses as $warehouse)
+                                    <option value="{{ $warehouse->id }}" data-details="{{ json_encode($warehouse->pickerDetails()) }}" @selected(old('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
+                                @endforeach
+                            </select>
+                            @include('partials.quick-add', ['route' => 'masterdata.warehouses.create', 'title' => 'New warehouse'])
+                        </div>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label" for="type">Type *</label>

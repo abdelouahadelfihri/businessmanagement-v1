@@ -77,15 +77,16 @@
             <div class="card-header fw-semibold"><i class="bi bi-arrow-left-right"></i> Conversion</div>
             <div class="card-body">
                 <label class="form-label">Based on</label>
-                <select name="base_unit_id" id="unitBase" class="form-select mb-1 {{ $err('base_unit_id') }}">
-                    <option value="">— None (this is a base unit) —</option>
-                    @foreach($baseUnits as $base)
-                        <option value="{{ $base->unit_id }}" data-type="{{ $base->type }}" data-short="{{ $base->short }}"
-                            @selected($val('base_unit_id') == $base->unit_id)>
-                            {{ $base->label }} · {{ $base->type_label }}
-                        </option>
-                    @endforeach
-                </select>
+                <div class="input-group mb-1">
+                    <select name="base_unit_id" id="unitBase" data-picker="base unit" class="form-select {{ $err('base_unit_id') }}">
+                        <option value="">— None (this is a base unit) —</option>
+                        @foreach($baseUnits as $base)
+                            <option value="{{ $base->unit_id }}" data-type="{{ $base->type }}" data-short="{{ $base->short }}"
+                                data-details="{{ json_encode($base->pickerDetails()) }}" @selected($val('base_unit_id') == $base->unit_id)>{{ $base->label }}</option>
+                        @endforeach
+                    </select>
+                    @include('partials.quick-add', ['route' => 'masterdata.units.create', 'title' => 'New base unit'])
+                </div>
                 <div class="form-text mb-3">Choose a base unit to define this one as a multiple or fraction of it.</div>
 
                 <div id="factorBox">
@@ -108,7 +109,7 @@
 </div>
 
 <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mb-5">
-    <a href="{{ $u->exists ? route('masterdata.units.show', $u) : route('masterdata.units.index') }}" class="btn btn-outline-secondary">Cancel</a>
+    <a href="{{ $u->exists ? route('masterdata.units.show', $u) : route('masterdata.units.index') }}" class="btn btn-outline-secondary" data-quick-cancel>Cancel</a>
     <button type="submit" class="btn btn-primary">
         <i class="bi bi-save"></i> {{ $u->exists ? 'Update unit' : 'Save unit' }}
     </button>
@@ -122,6 +123,7 @@
             const abbr = document.getElementById('unitAbbr');
             const factorBox = document.getElementById('factorBox');
             const note = document.getElementById('noBaseNote');
+            const addBase = base.parentElement.querySelector('[data-quick-add]');
 
             function refresh() {
                 const opt = base.selectedOptions[0];
@@ -138,12 +140,22 @@
 
                 // Only offer base units of the selected type
                 [...base.options].forEach(o => { if (o.value) o.hidden = o.dataset.type !== type.value; });
+
+                // A base unit created from the "+" button starts with the same type
+                if (addBase) {
+                    const url = new URL(addBase.dataset.quickAdd);
+                    url.searchParams.set('type', type.value);
+                    addBase.dataset.quickAdd = url;
+                }
             }
 
             base.addEventListener('change', refresh);
             abbr.addEventListener('input', refresh);
             type.addEventListener('change', () => {
-                if (base.value && base.selectedOptions[0].dataset.type !== type.value) base.value = '';
+                if (base.value && base.selectedOptions[0].dataset.type !== type.value) {
+                    base.value = '';
+                    base.dispatchEvent(new Event('change', { bubbles: true })); // the searchable field shows it too
+                }
                 refresh();
             });
             refresh();

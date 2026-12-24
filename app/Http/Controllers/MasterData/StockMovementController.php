@@ -54,8 +54,8 @@ class StockMovementController extends Controller
     public function create()
     {
         return view('masterdata.stocksmovements.create', [
-            'products' => Product::orderBy('name')->get(['id', 'name']),
-            'warehouses' => Warehouse::ordered()->get(),
+            'products' => Product::with('category')->orderBy('name')->get(['id', 'name', 'code', 'bar_code', 'category_id', 'sale_price']),
+            'warehouses' => Warehouse::with('location')->ordered()->get(),
         ]);
     }
 
