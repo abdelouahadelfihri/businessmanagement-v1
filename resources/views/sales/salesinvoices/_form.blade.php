@@ -12,6 +12,10 @@
     $fmt = fn($v) => rtrim(rtrim(number_format((float) $v, 3, '.', ''), '0'), '.') ?: '0';
 
     $paymentTerms = ['Immediate', '15 days', '30 days', '45 days', '60 days', 'End of month'];
+    // terms typed freely on the order (an invoice keeps at most 100 characters)
+    if (($terms = (string) $val('payment_terms')) !== '' && mb_strlen($terms) <= 100 && ! in_array($terms, $paymentTerms, true)) {
+        array_unshift($paymentTerms, $terms);
+    }
     $paymentMethods = ['Bank transfer', 'Cash', 'Cheque', 'Card', 'Other'];
 @endphp
 

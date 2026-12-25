@@ -269,6 +269,7 @@ class SaleInvoiceController extends Controller
     {
         return [
             'currency' => $order->currency,
+            'reference' => $order->reference,
             'payment_terms' => $order->payment_terms ?? null,
             'billing_address' => $order->billing_address ?? ($order->customer->address ?? null),
             'due_date' => now()->addDays(Settings::get('sales.invoice_due_days'))->format('Y-m-d'),

@@ -46,4 +46,32 @@ class SaleInvoiceTest extends TestCase
         $this->assertEquals(36, $invoice->total);
         $this->get(route('sales.salesinvoices.edit', $invoice))->assertOk()->assertSee('Free text line');
     }
+
+    public function test_reference_and_payment_terms_come_from_the_order(): void
+    {
+        $customer = Customer::create(['name' => 'Terms customer', 'type' => 'company', 'currency' => 'MAD']);
+        $order = SaleOrder::create([
+            'customer_id' => $customer->id, 'order_number' => SaleOrder::generateNumber(), 'reference' => 'CUST-PO-12', 'payment_terms' => '50% upfront, balance Net 30',
+            'date' => '2026-12-24', 'currency' => 'MAD', 'status' => 'confirmed', 'subtotal' => 10, 'tax' => 2, 'total' => 12,
+        ]);
+        $line = $order->items()->create(['description' => 'Line', 'quantity' => 1, 'price' => 10, 'tax_rate' => 20, 'total' => 10]);
+        $chosen = '<option value="50% upfront, balance Net 30" selected>';
+
+        $this->get(route('sales.salesinvoices.create', ['sales_order_id' => $order->id]))->assertOk()
+            ->assertSee('value="CUST-PO-12"', false)->assertSee($chosen, false);
+
+        $this->post(route('sales.salesinvoices.store'), [
+            'sales_order_id' => $order->id, 'date' => '2026-12-25', 'reference' => 'CUST-PO-12', 'payment_terms' => '50% upfront, balance Net 30',
+            'items' => [['order_line_id' => $line->id, 'quantity' => 1]],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->get(route('sales.salesinvoices.edit', SaleInvoice::latest('id')->first()))->assertOk()
+            ->assertSee('value="CUST-PO-12"', false)->assertSee($chosen, false);
+
+        // terms from the fixed list are chosen, not added twice
+        $order->update(['payment_terms' => '30 days']);
+        $order->items()->create(['description' => 'Second', 'quantity' => 1, 'price' => 10, 'tax_rate' => 20, 'total' => 10]);
+        $html = $this->get(route('sales.salesinvoices.create', ['sales_order_id' => $order->id]))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, '<option value="30 days"'));
+        $this->assertStringContainsString('<option value="30 days" selected>', $html);
+    }
 }
