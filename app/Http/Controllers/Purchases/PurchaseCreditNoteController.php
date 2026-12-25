@@ -49,7 +49,7 @@ class PurchaseCreditNoteController extends Controller
         }
 
         $creditNotes = $query->paginate(15)->withQueryString();
-        $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
+        $suppliers = Supplier::orderBy('name')->get(['id', 'name', 'phone', 'mobile', 'email', 'city']);
 
         return view('purchases.purchasescreditnotes.index', compact('creditNotes', 'suppliers'));
     }

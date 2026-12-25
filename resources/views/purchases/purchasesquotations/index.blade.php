@@ -29,10 +29,10 @@
                     </div>
                     <div class="col-md-4">
                         <label for="supplier_id" class="form-label mb-1">Supplier</label>
-                        <select name="supplier_id" id="supplier_id" class="form-select">
+                        <select name="supplier_id" id="supplier_id" data-picker="supplier" class="form-select">
                             <option value="">All suppliers</option>
                             @foreach($suppliers as $supplier)
-                                <option value="{{ $supplier->id }}" @selected(request('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>
+                                <option value="{{ $supplier->id }}" data-details="{{ json_encode($supplier->pickerDetails()) }}" @selected(request('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>
                             @endforeach
                         </select>
                     </div>

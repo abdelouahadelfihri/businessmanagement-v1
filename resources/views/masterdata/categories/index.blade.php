@@ -34,10 +34,10 @@
 
                     <div class="col-6 col-md-3">
                         <label for="parent_id" class="form-label mb-1">Parent</label>
-                        <select name="parent_id" id="parent_id" class="form-select">
+                        <select name="parent_id" id="parent_id" data-picker="category" class="form-select">
                             <option value="">Any parent</option>
                             @foreach($parents as $parent)
-                                <option value="{{ $parent->id }}" @selected(request('parent_id') == $parent->id)>{{ $parent->name }}</option>
+                                <option value="{{ $parent->id }}" data-details="{{ json_encode($parent->pickerDetails()) }}" @selected(request('parent_id') == $parent->id)>{{ $parent->name }}</option>
                             @endforeach
                         </select>
                     </div>

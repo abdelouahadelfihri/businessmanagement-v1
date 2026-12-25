@@ -47,7 +47,7 @@ class StockMovementController extends Controller
 
         return view('masterdata.stocksmovements.index', [
             'movements' => $query->paginate(25)->withQueryString(),
-            'warehouses' => Warehouse::ordered()->get(),
+            'warehouses' => Warehouse::with('location')->ordered()->get(),
         ]);
     }
 

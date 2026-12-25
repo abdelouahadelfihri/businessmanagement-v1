@@ -27,10 +27,10 @@
                     </div>
                     <div class="col-6 col-md-3">
                         <label for="role" class="form-label mb-1">Role</label>
-                        <select name="role" id="role" class="form-select">
+                        <select name="role" id="role" data-picker="role" class="form-select">
                             <option value="">All roles</option>
                             @foreach($roles as $role)
-                                <option value="{{ $role->id }}" @selected(request('role') == $role->id)>{{ $role->name }}</option>
+                                <option value="{{ $role->id }}" data-details="{{ json_encode($role->pickerDetails()) }}" @selected(request('role') == $role->id)>{{ $role->name }}</option>
                             @endforeach
                             <option value="none" @selected(request('role') === 'none')>No role</option>
                         </select>

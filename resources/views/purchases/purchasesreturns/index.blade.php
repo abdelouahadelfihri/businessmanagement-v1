@@ -32,22 +32,20 @@
 
                     <div class="col-md-4">
                         <label for="supplier_id" class="form-label mb-1">Supplier</label>
-                        <select name="supplier_id" id="supplier_id" class="form-select">
+                        <select name="supplier_id" id="supplier_id" data-picker="supplier" class="form-select">
                             <option value="">All suppliers</option>
                             @foreach($suppliers as $supplier)
-                                <option value="{{ $supplier->id }}" @selected(request('supplier_id') == $supplier->id)>
-                                    {{ $supplier->name }}</option>
+                                <option value="{{ $supplier->id }}" data-details="{{ json_encode($supplier->pickerDetails()) }}" @selected(request('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>
                             @endforeach
                         </select>
                     </div>
 
                     <div class="col-md-4">
                         <label for="warehouse_id" class="form-label mb-1">Warehouse</label>
-                        <select name="warehouse_id" id="warehouse_id" class="form-select">
+                        <select name="warehouse_id" id="warehouse_id" data-picker="warehouse" class="form-select">
                             <option value="">All warehouses</option>
                             @foreach($warehouses as $warehouse)
-                                <option value="{{ $warehouse->id }}" @selected(request('warehouse_id') == $warehouse->id)>
-                                    {{ $warehouse->name }}</option>
+                                <option value="{{ $warehouse->id }}" data-details="{{ json_encode($warehouse->pickerDetails()) }}" @selected(request('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
                             @endforeach
                         </select>
                     </div>

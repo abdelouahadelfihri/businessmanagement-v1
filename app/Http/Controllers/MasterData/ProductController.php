@@ -35,7 +35,7 @@ class ProductController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $categories = Category::orderBy('name')->get(['id', 'name']);
+        $categories = Category::orderBy('name')->get(['id', 'name', 'code', 'default_tax_rate']);
 
         return view('masterdata.products.index', compact('products', 'categories'));
     }

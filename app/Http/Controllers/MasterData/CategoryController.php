@@ -25,7 +25,7 @@ class CategoryController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $parents = Category::whereHas('children')->ordered()->get(['id', 'name']);
+        $parents = Category::whereHas('children')->ordered()->get(['id', 'name', 'code', 'default_tax_rate']);
 
         return view('masterdata.categories.index', compact('categories', 'parents'));
     }

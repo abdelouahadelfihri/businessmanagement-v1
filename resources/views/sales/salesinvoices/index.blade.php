@@ -24,24 +24,23 @@
         <div class="card shadow-sm mb-3">
             <div class="card-body">
                 <form method="GET" action="{{ route('sales.salesinvoices.index') }}" class="row g-2 align-items-end">
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label for="search" class="form-label mb-1">Search</label>
                         <input type="text" name="search" id="search" class="form-control"
                             placeholder="Invoice n°, order n°, customer, reference..." value="{{ request('search') }}">
                     </div>
 
-                    <div class="col-md-2">
+                    <div class="col-md-4">
                         <label for="customer_id" class="form-label mb-1">Customer</label>
-                        <select name="customer_id" id="customer_id" class="form-select">
+                        <select name="customer_id" id="customer_id" data-picker="customer" class="form-select">
                             <option value="">All customers</option>
                             @foreach($customers as $customer)
-                                <option value="{{ $customer->id }}" @selected(request('customer_id') == $customer->id)>
-                                    {{ $customer->name }}</option>
+                                <option value="{{ $customer->id }}" data-details="{{ json_encode($customer->pickerDetails()) }}" @selected(request('customer_id') == $customer->id)>{{ $customer->name }}</option>
                             @endforeach
                         </select>
                     </div>
 
-                    <div class="col-md-2">
+                    <div class="col-md-4">
                         <label for="status" class="form-label mb-1">Status</label>
                         <select name="status" id="status" class="form-select">
                             <option value="">All statuses</option>
@@ -52,19 +51,19 @@
                         </select>
                     </div>
 
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label for="date_from" class="form-label mb-1">From</label>
                         <input type="date" name="date_from" id="date_from" class="form-control"
                             value="{{ request('date_from') }}">
                     </div>
 
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label for="date_to" class="form-label mb-1">To</label>
                         <input type="date" name="date_to" id="date_to" class="form-control"
                             value="{{ request('date_to') }}">
                     </div>
 
-                    <div class="col-md-1 d-flex gap-2">
+                    <div class="col-md-2 d-flex gap-2">
                         <button type="submit" class="btn btn-primary" title="Filter">
                             <i class="bi bi-funnel"></i>
                         </button>

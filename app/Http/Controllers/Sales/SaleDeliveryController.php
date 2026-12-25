@@ -52,7 +52,7 @@ class SaleDeliveryController extends Controller
         }
 
         $saleDeliveries = $query->paginate(15)->withQueryString();
-        $warehouses = Warehouse::orderBy('name')->get();
+        $warehouses = Warehouse::with('location')->orderBy('name')->get();
 
         return view('sales.salesdeliveries.index', compact('saleDeliveries', 'warehouses'));
     }

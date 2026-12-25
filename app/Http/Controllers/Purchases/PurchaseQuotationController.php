@@ -43,7 +43,7 @@ class PurchaseQuotationController extends Controller
 
         return view('purchases.purchasesquotations.index', [
             'quotations' => $query->paginate(15)->withQueryString(),
-            'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
+            'suppliers' => Supplier::orderBy('name')->get(['id', 'name', 'phone', 'mobile', 'email', 'city']),
         ]);
     }
 

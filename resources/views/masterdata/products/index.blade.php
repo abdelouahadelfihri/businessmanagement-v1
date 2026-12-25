@@ -39,10 +39,10 @@
 
                     <div class="col-6 col-md-4 col-lg-2">
                         <label for="category_id" class="form-label mb-1">Category</label>
-                        <select name="category_id" id="category_id" class="form-select">
+                        <select name="category_id" id="category_id" data-picker="category" class="form-select">
                             <option value="">All categories</option>
                             @foreach($categories as $category)
-                                <option value="{{ $category->id }}" @selected(request('category_id') == $category->id)>{{ $category->name }}</option>
+                                <option value="{{ $category->id }}" data-details="{{ json_encode($category->pickerDetails()) }}" @selected(request('category_id') == $category->id)>{{ $category->name }}</option>
                             @endforeach
                         </select>
                     </div>

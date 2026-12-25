@@ -31,10 +31,10 @@
                     @foreach(['from_warehouse_id' => 'From warehouse', 'to_warehouse_id' => 'To warehouse'] as $field => $title)
                         <div class="col-md-4">
                             <label for="{{ $field }}" class="form-label mb-1">{{ $title }}</label>
-                            <select name="{{ $field }}" id="{{ $field }}" class="form-select">
+                            <select name="{{ $field }}" id="{{ $field }}" data-picker="warehouse" class="form-select">
                                 <option value="">All warehouses</option>
                                 @foreach($warehouses as $warehouse)
-                                    <option value="{{ $warehouse->id }}" @selected(request($field) == $warehouse->id)>{{ $warehouse->name }}</option>
+                                    <option value="{{ $warehouse->id }}" data-details="{{ json_encode($warehouse->pickerDetails()) }}" @selected(request($field) == $warehouse->id)>{{ $warehouse->name }}</option>
                                 @endforeach
                             </select>
                         </div>

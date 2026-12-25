@@ -47,10 +47,10 @@
                     </div>
                     <div class="col-6 col-md-2">
                         <label for="location_id" class="form-label mb-1">Location</label>
-                        <select name="location_id" id="location_id" class="form-select">
+                        <select name="location_id" id="location_id" data-picker="location" class="form-select">
                             <option value="">All locations</option>
                             @foreach($locations as $location)
-                                <option value="{{ $location->location_id }}" @selected(request('location_id') == $location->location_id)>{{ $location->name }}</option>
+                                <option value="{{ $location->location_id }}" data-details="{{ json_encode($location->pickerDetails()) }}" @selected(request('location_id') == $location->location_id)>{{ $location->name }}</option>
                             @endforeach
                         </select>
                     </div>

@@ -41,7 +41,7 @@ class TransferController extends Controller
 
         return view('masterdata.transfers.index', [
             'transfers' => $query->paginate(15)->withQueryString(),
-            'warehouses' => Warehouse::ordered()->get(),
+            'warehouses' => Warehouse::with('location')->ordered()->get(),
         ]);
     }
 

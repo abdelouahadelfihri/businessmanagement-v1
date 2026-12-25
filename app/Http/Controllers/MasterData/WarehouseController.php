@@ -35,7 +35,7 @@ class WarehouseController extends Controller
             ->selectRaw('warehouse_id, SUM(warehouse_stocks.quantity * products.purchase_price) as value')
             ->pluck('value', 'warehouse_id');
 
-        $locations = Location::orderBy('name')->get(['location_id', 'name']);
+        $locations = Location::orderBy('name')->get(['location_id', 'name', 'code', 'type', 'city']);
 
         return view('masterdata.warehouses.index', compact('warehouses', 'values', 'locations'));
     }

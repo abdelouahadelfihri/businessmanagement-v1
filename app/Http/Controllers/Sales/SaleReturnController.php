@@ -59,7 +59,7 @@ class SaleReturnController extends Controller
         }
 
         $saleReturns = $query->paginate(15)->withQueryString();
-        $warehouses = Warehouse::orderBy('name')->get();
+        $warehouses = Warehouse::with('location')->orderBy('name')->get();
         $customers = Customer::orderBy('name')->get();
 
         return view('sales.salesreturns.index', compact('saleReturns', 'warehouses', 'customers'));

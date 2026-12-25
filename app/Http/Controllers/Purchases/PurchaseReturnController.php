@@ -51,7 +51,7 @@ class PurchaseReturnController extends Controller
         }
 
         $purchaseReturns = $query->paginate(15)->withQueryString();
-        $warehouses = Warehouse::orderBy('name')->get();
+        $warehouses = Warehouse::with('location')->orderBy('name')->get();
         $suppliers = Supplier::orderBy('name')->get();
 
         return view('purchases.purchasesreturns.index', compact('purchaseReturns', 'warehouses', 'suppliers'));

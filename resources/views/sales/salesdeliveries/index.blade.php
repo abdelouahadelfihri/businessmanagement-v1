@@ -32,11 +32,10 @@
 
                     <div class="col-md-3">
                         <label for="warehouse_id" class="form-label mb-1">Warehouse</label>
-                        <select name="warehouse_id" id="warehouse_id" class="form-select">
+                        <select name="warehouse_id" id="warehouse_id" data-picker="warehouse" class="form-select">
                             <option value="">All warehouses</option>
                             @foreach($warehouses as $warehouse)
-                                <option value="{{ $warehouse->id }}" @selected(request('warehouse_id') == $warehouse->id)>
-                                    {{ $warehouse->name }}</option>
+                                <option value="{{ $warehouse->id }}" data-details="{{ json_encode($warehouse->pickerDetails()) }}" @selected(request('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
                             @endforeach
                         </select>
                     </div>
