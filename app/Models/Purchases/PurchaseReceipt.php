@@ -75,6 +75,17 @@ class PurchaseReceipt extends Model
         });
     }
 
+    /** Extra columns of the searchable purchase receipt field (see partials.picker). */
+    public function pickerDetails(): array
+    {
+        return [
+            'Supplier' => $this->supplier?->name,
+            'Order' => $this->purchaseOrder?->po_number,
+            'Delivery note' => $this->delivery_note_number,
+            'Date' => $this->date?->format('d/m/Y'),
+        ];
+    }
+
     public function purchaseOrder()
     {
         return $this->belongsTo(PurchaseOrder::class, 'purchase_order_id');

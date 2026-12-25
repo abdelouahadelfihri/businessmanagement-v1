@@ -262,13 +262,13 @@ class PurchaseInvoiceController extends Controller
     {
         return [
             'suppliers'        => Supplier::orderBy('name')->get(),
-            'warehouses'       => Warehouse::orderBy('name')->get(),
-            'products'         => Product::orderBy('name')->get(),
-            'purchaseOrders'   => PurchaseOrder::whereIn('status', ['approved', 'sent', 'partially_received', 'received', 'closed'])
+            'warehouses'       => Warehouse::with('location')->orderBy('name')->get(),
+            'products'         => Product::with('category')->orderBy('name')->get(['id', 'name', 'code', 'bar_code', 'category_id', 'sale_price']),
+            'purchaseOrders'   => PurchaseOrder::with('supplier')->whereIn('status', ['approved', 'sent', 'partially_received', 'received', 'closed'])
                 ->when($current && $current->purchase_order_id, fn ($q) => $q->orWhere('id', $current->purchase_order_id))
                 ->orderByDesc('id')
                 ->get(),
-            'purchaseReceipts' => PurchaseReceipt::where('status', 'validated')
+            'purchaseReceipts' => PurchaseReceipt::with(['supplier', 'purchaseOrder'])->where('status', 'validated')
                 ->when($current && $current->purchase_receipt_id, fn ($q) => $q->orWhere('id', $current->purchase_receipt_id))
                 ->orderByDesc('id')
                 ->get(),

@@ -51,37 +51,39 @@
     <div class="card-body row g-3">
         <div class="col-md-4">
             <label class="form-label">Purchase order</label>
-            <select name="purchase_order_id" id="purchase_order_id" class="form-select"
+            <select name="purchase_order_id" id="purchase_order_id" data-picker="purchase order" class="form-select"
                 @if(!$purchaseInvoice) data-create-url="{{ route('purchases.purchasesinvoices.create') }}"
                 data-param="purchase_order_id" @endif>
                 <option value="">— None (direct invoice) —</option>
                 @foreach($purchaseOrders as $po)
-                    <option value="{{ $po->id }}" @selected($val('purchase_order_id') == $po->id)>{{ $po->po_number }}</option>
+                    <option value="{{ $po->id }}" data-details="{{ json_encode($po->pickerDetails()) }}" @selected($val('purchase_order_id') == $po->id)>{{ $po->po_number }}</option>
                 @endforeach
             </select>
         </div>
 
         <div class="col-md-4">
             <label class="form-label">Purchase receipt</label>
-            <select name="purchase_receipt_id" id="purchase_receipt_id" class="form-select"
+            <select name="purchase_receipt_id" id="purchase_receipt_id" data-picker="purchase receipt" class="form-select"
                 @if(!$purchaseInvoice) data-create-url="{{ route('purchases.purchasesinvoices.create') }}"
                 data-param="purchase_receipt_id" @endif>
                 <option value="">— None —</option>
                 @foreach($purchaseReceipts as $pr)
-                    <option value="{{ $pr->id }}" @selected($val('purchase_receipt_id') == $pr->id)>{{ $pr->receipt_number }}</option>
+                    <option value="{{ $pr->id }}" data-details="{{ json_encode($pr->pickerDetails()) }}" @selected($val('purchase_receipt_id') == $pr->id)>{{ $pr->receipt_number }}</option>
                 @endforeach
             </select>
         </div>
 
         <div class="col-md-4">
             <label class="form-label">Supplier *</label>
-            <select name="supplier_id" class="form-select" required>
-                <option value="">Select a supplier</option>
-                @foreach($suppliers as $supplier)
-                    <option value="{{ $supplier->id }}" @selected($val('supplier_id') == $supplier->id)>{{ $supplier->name }}
-                    </option>
-                @endforeach
-            </select>
+            <div class="input-group">
+                <select name="supplier_id" id="supplier_id" data-picker="supplier" class="form-select" required>
+                    <option value="">Select a supplier</option>
+                    @foreach($suppliers as $supplier)
+                        <option value="{{ $supplier->id }}" data-details="{{ json_encode($supplier->pickerDetails()) }}" @selected($val('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>
+                    @endforeach
+                </select>
+                @include('partials.quick-add', ['route' => 'masterdata.suppliers.create', 'title' => 'New supplier'])
+            </div>
         </div>
 
         @if(!$purchaseInvoice)
@@ -99,13 +101,15 @@
 
         <div class="col-md-4">
             <label class="form-label">Warehouse <span id="warehouseStar" class="d-none">*</span></label>
-            <select name="warehouse_id" id="warehouse_id" class="form-select">
-                <option value="">— Select a warehouse —</option>
-                @foreach($warehouses as $warehouse)
-                    <option value="{{ $warehouse->id }}" @selected($val('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}
-                    </option>
-                @endforeach
-            </select>
+            <div class="input-group">
+                <select name="warehouse_id" id="warehouse_id" data-picker="warehouse" class="form-select">
+                    <option value="">— Select a warehouse —</option>
+                    @foreach($warehouses as $warehouse)
+                        <option value="{{ $warehouse->id }}" data-details="{{ json_encode($warehouse->pickerDetails()) }}" @selected($val('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
+                    @endforeach
+                </select>
+                @include('partials.quick-add', ['route' => 'masterdata.warehouses.create', 'title' => 'New warehouse'])
+            </div>
         </div>
 
         <div class="col-md-4">
@@ -154,14 +158,14 @@
             <table class="table table-bordered align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th style="min-width:180px;">Product</th>
+                        <th style="min-width:240px;">Product</th>
                         <th style="min-width:200px;">Description *</th>
-                        <th style="width:110px;">Qty *</th>
-                        <th style="width:90px;">Unit</th>
-                        <th style="width:130px;">Unit price *</th>
-                        <th style="width:100px;">Disc. %</th>
-                        <th style="width:100px;">VAT %</th>
-                        <th style="width:130px;" class="text-end">Line total</th>
+                        <th style="min-width:110px;">Qty *</th>
+                        <th style="min-width:90px;">Unit</th>
+                        <th style="min-width:130px;">Unit price *</th>
+                        <th style="min-width:100px;">Disc. %</th>
+                        <th style="min-width:100px;">VAT %</th>
+                        <th style="min-width:130px;" class="text-end">Line total</th>
                         <th style="width:50px;"></th>
                     </tr>
                 </thead>
@@ -235,12 +239,15 @@
     <tr class="line-row">
         <td>
             <input type="hidden" name="items[__INDEX__][purchase_order_line_id]">
-            <select name="items[__INDEX__][product_id]" class="form-select form-select-sm product-select">
-                <option value="">— Free text —</option>
-                @foreach($products as $product)
-                    <option value="{{ $product->id }}" data-name="{{ $product->name }}">{{ $product->name }}</option>
-                @endforeach
-            </select>
+            <div class="input-group input-group-sm">
+                <select name="items[__INDEX__][product_id]" data-picker="product" class="form-select form-select-sm product-select">
+                    <option value="">— Free text —</option>
+                    @foreach($products as $product)
+                        <option value="{{ $product->id }}" data-details="{{ json_encode($product->pickerDetails()) }}">{{ $product->name }}</option>
+                    @endforeach
+                </select>
+                @include('partials.quick-add', ['route' => 'masterdata.products.create', 'title' => 'New product'])
+            </div>
         </td>
         <td><input type="text" name="items[__INDEX__][description]" class="form-control form-control-sm" required></td>
         <td><input type="number" step="0.001" min="0.001" name="items[__INDEX__][quantity]"
@@ -265,7 +272,7 @@
     <script>
         (function () {
             const body = document.getElementById('linesBody');
-            const template = document.getElementById('lineTemplate').innerHTML;
+            const template = document.getElementById('lineTemplate'); // read for each new line: products created meanwhile are added to it
             const initialLines = @json($lines);
             const fieldNames = ['purchase_order_line_id', 'product_id', 'description', 'quantity', 'unit', 'price',
                 'discount_percent', 'tax_rate'];
@@ -275,7 +282,7 @@
             const field = (row, name) => row.querySelector('[name$="[' + name + ']"]');
 
             function addLine(data = {}) {
-                body.insertAdjacentHTML('beforeend', template.replaceAll('__INDEX__', index));
+                body.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', index));
                 const row = body.lastElementChild;
 
                 fieldNames.forEach(name => {
@@ -312,9 +319,8 @@
             body.addEventListener('change', e => {
                 if (!e.target.classList.contains('product-select')) return;
                 const row = e.target.closest('.line-row');
-                const name = e.target.selectedOptions[0].dataset.name;
                 const desc = field(row, 'description');
-                if (name && !desc.value) desc.value = name;
+                if (e.target.value && !desc.value) desc.value = e.target.selectedOptions[0].text;
             });
 
             body.addEventListener('click', e => {
@@ -340,7 +346,8 @@
                 const direct = !poSelect.value && !prSelect.value;
                 document.getElementById('stockNote').classList.toggle('d-none', !direct);
                 document.getElementById('warehouseStar').classList.toggle('d-none', !direct);
-                whSelect.required = direct;
+                // the visible field of partials.picker: a hidden required field would block saving without a message
+                (whSelect.picker?.input ?? whSelect).required = direct;
             }
 
             // On the create page, picking an order or a receipt reloads the page with its lines.
