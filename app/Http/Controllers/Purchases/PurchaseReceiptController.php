@@ -197,9 +197,9 @@ class PurchaseReceiptController extends Controller
     {
         return [
             'suppliers'      => Supplier::orderBy('name')->get(),
-            'warehouses'     => Warehouse::orderBy('name')->get(),
-            'products'       => Product::orderBy('name')->get(),
-            'purchaseOrders' => PurchaseOrder::whereIn('status', ['approved', 'sent', 'partially_received'])
+            'warehouses'     => Warehouse::with('location')->orderBy('name')->get(),
+            'products'       => Product::with('category')->orderBy('name')->get(['id', 'name', 'code', 'bar_code', 'category_id', 'sale_price']),
+            'purchaseOrders' => PurchaseOrder::with('supplier')->whereIn('status', ['approved', 'sent', 'partially_received'])
                 ->when($currentOrderId, fn ($q) => $q->orWhere('id', $currentOrderId))
                 ->orderByDesc('id')
                 ->get(),

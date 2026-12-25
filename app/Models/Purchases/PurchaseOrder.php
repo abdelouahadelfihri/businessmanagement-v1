@@ -92,6 +92,17 @@ class PurchaseOrder extends Model
         });
     }
 
+    /** Extra columns of the searchable purchase order field (see partials.picker). */
+    public function pickerDetails(): array
+    {
+        return [
+            'Supplier' => $this->supplier?->name,
+            'Reference' => $this->supplier_reference,
+            'Date' => $this->order_date?->format('d/m/Y'),
+            'Total' => number_format((float) $this->total_amount, 2, '.', ' ') . ' ' . $this->currency,
+        ];
+    }
+
     // Relationships
     public function supplier()
     {
