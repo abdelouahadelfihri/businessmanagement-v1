@@ -90,7 +90,7 @@ class SaleReturnController extends Controller
         }
 
         $orders = $saleOrder ? collect() : $this->returnableOrders();
-        $warehouses = Warehouse::orderBy('name')->get();
+        $warehouses = Warehouse::with('location')->orderBy('name')->get();
 
         return view('sales.salesreturns.create', compact(
             'saleOrder', 'orders', 'lines', 'prefill', 'invoices', 'warehouses'
@@ -140,7 +140,7 @@ class SaleReturnController extends Controller
         $lines = $this->buildLines($saleOrder, $saleReturn);
         $prefill = [];
         $invoices = $this->invoicesFor($saleOrder);
-        $warehouses = Warehouse::orderBy('name')->get();
+        $warehouses = Warehouse::with('location')->orderBy('name')->get();
 
         return view('sales.salesreturns.edit', compact(
             'saleReturn', 'saleOrder', 'lines', 'prefill', 'invoices', 'warehouses'
@@ -267,7 +267,7 @@ class SaleReturnController extends Controller
         return SaleInvoice::where('sales_order_id', $order->id)
             ->whereIn('status', ['issued', 'partial', 'paid'])
             ->orderByDesc('id')
-            ->get(['id', 'invoice_number']);
+            ->get(['id', 'invoice_number', 'reference', 'date', 'total', 'currency']);
     }
 
     /** [order_line_id => delivered quantity] from VALIDATED deliveries of this order. */

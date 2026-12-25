@@ -49,14 +49,16 @@
         </div>
 
         <div class="col-md-4">
-            <label class="form-label">Return to warehouse (stock goes back here) *</label>
-            <select name="warehouse_id" class="form-select" required>
-                <option value="">Select a warehouse</option>
-                @foreach($warehouses as $warehouse)
-                    <option value="{{ $warehouse->id }}" @selected($val('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}
-                    </option>
-                @endforeach
-            </select>
+            <label class="form-label" for="warehouse_id">Return to warehouse (stock goes back here) *</label>
+            <div class="input-group">
+                <select name="warehouse_id" id="warehouse_id" data-picker="warehouse" class="form-select" required>
+                    <option value="">Select a warehouse</option>
+                    @foreach($warehouses as $warehouse)
+                        <option value="{{ $warehouse->id }}" data-details="{{ json_encode($warehouse->pickerDetails()) }}" @selected($val('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
+                    @endforeach
+                </select>
+                @include('partials.quick-add', ['route' => 'masterdata.warehouses.create', 'title' => 'New warehouse'])
+            </div>
         </div>
 
         <div class="col-md-4">
@@ -66,11 +68,11 @@
         </div>
 
         <div class="col-md-4">
-            <label class="form-label">Related invoice</label>
-            <select name="invoice_id" class="form-select">
+            <label class="form-label" for="invoice_id">Related invoice</label>
+            <select name="invoice_id" id="invoice_id" data-picker="sales invoice" class="form-select">
                 <option value="">— none —</option>
                 @foreach($invoices as $invoice)
-                    <option value="{{ $invoice->id }}" @selected($val('invoice_id') == $invoice->id)>{{ $invoice->invoice_number }}</option>
+                    <option value="{{ $invoice->id }}" data-details="{{ json_encode($invoice->pickerDetails()) }}" @selected($val('invoice_id') == $invoice->id)>{{ $invoice->invoice_number }}</option>
                 @endforeach
             </select>
         </div>
@@ -120,11 +122,11 @@
                         <th class="text-end">Delivered</th>
                         <th class="text-end">Already returned</th>
                         <th class="text-end">Returnable</th>
-                        <th style="width:130px;">Qty to return *</th>
-                        <th style="width:130px;">Condition</th>
+                        <th style="min-width:130px;">Qty to return *</th>
+                        <th style="min-width:130px;">Condition</th>
                         <th class="text-center" style="width:90px;" title="Put the goods back into the sellable stock">Restock</th>
                         <th class="text-end">Unit price</th>
-                        <th class="text-end" style="width:120px;">Line total</th>
+                        <th class="text-end" style="min-width:120px;">Line total</th>
                     </tr>
                 </thead>
                 <tbody>

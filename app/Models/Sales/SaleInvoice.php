@@ -82,6 +82,16 @@ class SaleInvoice extends Model
             && $this->due_date->lt(today());
     }
 
+    /** Extra columns when choosing one in a form (partials.picker). */
+    public function pickerDetails(): array
+    {
+        return [
+            'Reference' => $this->reference,
+            'Date' => $this->date?->format('d/m/Y'),
+            'Total' => number_format((float) $this->total, 2, '.', ' ') . ' ' . $this->currency,
+        ];
+    }
+
     /** Next invoice number: INV-YYYY-00001 */
     public static function generateNumber(): string
     {
