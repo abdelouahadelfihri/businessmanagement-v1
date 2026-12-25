@@ -60,14 +60,16 @@
     <div class="card-header fw-semibold">General information</div>
     <div class="card-body row g-3">
         <div class="col-md-4">
-            <label class="form-label">Customer *</label>
-            <select name="customer_id" class="form-select" required>
-                <option value="">Select a customer</option>
-                @foreach($customers as $customer)
-                    <option value="{{ $customer->id }}" @selected($val('customer_id') == $customer->id)>{{ $customer->name }}
-                    </option>
-                @endforeach
-            </select>
+            <label class="form-label" for="customer_id">Customer *</label>
+            <div class="input-group">
+                <select name="customer_id" id="customer_id" data-picker="customer" class="form-select" required>
+                    <option value="">Select a customer</option>
+                    @foreach($customers as $customer)
+                        <option value="{{ $customer->id }}" data-details="{{ json_encode($customer->pickerDetails()) }}" @selected($val('customer_id') == $customer->id)>{{ $customer->name }}</option>
+                    @endforeach
+                </select>
+                @include('partials.quick-add', ['route' => 'masterdata.customers.create', 'title' => 'New customer'])
+            </div>
         </div>
 
         <div class="col-md-4">
@@ -133,14 +135,14 @@
             <table class="table table-bordered align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th style="min-width:180px;">Product</th>
+                        <th style="min-width:240px;">Product</th>
                         <th style="min-width:200px;">Description *</th>
-                        <th style="width:110px;">Qty *</th>
-                        <th style="width:90px;">Unit</th>
-                        <th style="width:130px;">Unit price *</th>
-                        <th style="width:100px;">Disc. %</th>
-                        <th style="width:100px;">VAT %</th>
-                        <th style="width:130px;" class="text-end">Line total</th>
+                        <th style="min-width:110px;">Qty *</th>
+                        <th style="min-width:90px;">Unit</th>
+                        <th style="min-width:130px;">Unit price *</th>
+                        <th style="min-width:100px;">Disc. %</th>
+                        <th style="min-width:100px;">VAT %</th>
+                        <th style="min-width:130px;" class="text-end">Line total</th>
                         <th style="width:50px;"></th>
                     </tr>
                 </thead>
@@ -218,14 +220,15 @@
 <template id="lineTemplate">
     <tr class="line-row">
         <td>
-            <select name="items[__INDEX__][product_id]" class="form-select form-select-sm product-select">
-                <option value="">— Free text —</option>
-                @foreach($products as $product)
-                    <option value="{{ $product->id }}" data-name="{{ $product->name }}"
-                        data-price="{{ (float) $product->sale_price }}" data-tax="{{ (float) $product->tax_rate }}"
-                        data-unit="{{ $product->unit_label ?? '' }}">{{ $product->name }}</option>
-                @endforeach
-            </select>
+            <div class="input-group input-group-sm">
+                <select name="items[__INDEX__][product_id]" data-picker="product" class="form-select form-select-sm product-select">
+                    <option value="">— Free text —</option>
+                    @foreach($products as $product)
+                        <option value="{{ $product->id }}" data-details="{{ json_encode($product->pickerDetails()) }}" data-price="{{ (float) $product->sale_price }}" data-tax="{{ (float) $product->tax_rate }}" data-unit="{{ $product->unit_label }}">{{ $product->name }}</option>
+                    @endforeach
+                </select>
+                @include('partials.quick-add', ['route' => 'masterdata.products.create', 'title' => 'New product'])
+            </div>
         </td>
         <td><input type="text" name="items[__INDEX__][description]" class="form-control form-control-sm" required></td>
         <td><input type="number" step="0.001" min="0.001" name="items[__INDEX__][quantity]"
@@ -250,7 +253,7 @@
     <script>
         (function () {
             const body = document.getElementById('linesBody');
-            const template = document.getElementById('lineTemplate').innerHTML;
+            const template = document.getElementById('lineTemplate'); // read for each new line: products created meanwhile are added to it
             const initialLines = @json($lines);
             const fieldNames = ['product_id', 'description', 'quantity', 'unit', 'price',
                 'discount_percent', 'tax_rate'];
@@ -260,7 +263,7 @@
             const field = (row, name) => row.querySelector('[name$="[' + name + ']"]');
 
             function addLine(data = {}) {
-                body.insertAdjacentHTML('beforeend', template.replaceAll('__INDEX__', index));
+                body.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', index));
                 const row = body.lastElementChild;
 
                 fieldNames.forEach(name => {
@@ -305,7 +308,7 @@
                 const unit = field(row, 'unit');
                 const price = field(row, 'price');
 
-                if (opt.dataset.name && !desc.value) desc.value = opt.dataset.name;
+                if (!desc.value) desc.value = opt.text;
                 if (opt.dataset.unit && !unit.value) unit.value = opt.dataset.unit;
                 if (num(price) === 0) price.value = parseFloat(opt.dataset.price) || 0;
                 if (opt.dataset.tax !== undefined) field(row, 'tax_rate').value = parseFloat(opt.dataset.tax) || 0;

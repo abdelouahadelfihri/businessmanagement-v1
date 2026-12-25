@@ -230,7 +230,7 @@ class SaleOrderController extends Controller
     {
         return [
             'customers' => Customer::orderBy('name')->get(),
-            'products' => Product::with('unit')->orderBy('name')->get(),
+            'products' => Product::with(['unit', 'category'])->orderBy('name')->get(),
         ];
     }
 
