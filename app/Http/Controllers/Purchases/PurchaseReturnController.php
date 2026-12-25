@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Purchases;
 
 use App\Http\Controllers\Controller;
+use App\Models\MasterData\Product;
 use App\Models\MasterData\StockMovement;
 use App\Models\MasterData\Supplier;
 use App\Models\MasterData\Warehouse;
@@ -471,7 +472,7 @@ class PurchaseReturnController extends Controller
     {
         $errors = [];
 
-        foreach ($return->lines->whereNotNull('product_id')->groupBy('product_id') as $productId => $group) {
+        foreach ($return->lines->filter(fn($line) => Product::lineMovesStock($line))->groupBy('product_id') as $productId => $group) {
             $needed = (float) $group->sum('quantity');
             $available = (float) StockMovement::where('product_id', $productId)
                 ->where('warehouse_id', $return->warehouse_id)
@@ -505,8 +506,12 @@ class PurchaseReturnController extends Controller
         $type = $reverse ? 'in' : 'out';
         $label = ($reverse ? 'Cancellation of purchase return ' : 'Purchase return ') . $return->return_number;
 
+        // a cancellation only puts back what this return really took out
+        $takenOut = $reverse ? $return->stockMovements()->where('type', 'out')->pluck('product_id') : null;
+        $return->loadMissing('lines.product');
+
         foreach ($return->lines as $line) {
-            if (!$line->product_id) {
+            if ($reverse ? !$takenOut->contains($line->product_id) : !Product::lineMovesStock($line)) {
                 continue;
             }
 

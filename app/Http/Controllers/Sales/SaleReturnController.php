@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Sales;
 
 use App\Http\Controllers\Controller;
 use App\Models\MasterData\Customer;
+use App\Models\MasterData\Product;
 use App\Models\MasterData\StockMovement;
 use App\Models\MasterData\Warehouse;
 use App\Models\Sales\SaleDelivery;
@@ -476,7 +477,7 @@ class SaleReturnController extends Controller
                 continue;
             }
             // services and other products without stock tracking never enter the stock
-            if ($reverse ? !$putIn->contains($line->product_id) : !($line->product->track_stock ?? true)) {
+            if ($reverse ? !$putIn->contains($line->product_id) : !Product::lineMovesStock($line)) {
                 continue;
             }
 

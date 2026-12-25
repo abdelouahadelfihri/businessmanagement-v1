@@ -2,6 +2,7 @@
 
 namespace App\Services\Sales;
 
+use App\Models\MasterData\Product;
 use App\Models\MasterData\StockMovement;
 use App\Models\Sales\SaleDelivery;
 use App\Traits\StockHelper;
@@ -63,7 +64,7 @@ class SaleDeliveryStockService
         $delivery->loadMissing('lines.product');
 
         // Services and other products without stock tracking neither need stock nor move it
-        $lines = $delivery->lines->filter(fn($line) => $line->product_id && ($line->product->track_stock ?? true));
+        $lines = $delivery->lines->filter(fn($line) => Product::lineMovesStock($line));
 
         // The same product can appear on several lines: check the cumulated quantity
         $needs = $lines

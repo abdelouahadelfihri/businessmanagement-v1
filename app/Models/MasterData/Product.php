@@ -114,6 +114,15 @@ class Product extends Model
         return (float) $this->warehouseStocks()->sum('quantity');
     }
 
+    /**
+     * Whether a document line moves stock: it needs a product, and services and
+     * other products without stock tracking never enter or leave a warehouse.
+     */
+    public static function lineMovesStock(Model $line): bool
+    {
+        return $line->product_id && ($line->product->track_stock ?? true);
+    }
+
     /** Extra columns when choosing one in a form (partials.picker). */
     public function pickerDetails(): array
     {

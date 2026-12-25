@@ -386,12 +386,12 @@ class PurchaseInvoiceController extends Controller
      */
     private function postStockMovements(PurchaseInvoice $invoice): void
     {
-        $invoice->loadMissing('items');
+        $invoice->loadMissing('items.product');
 
         foreach ($invoice->items as $line) {
             $qty = (float) $line->quantity;
 
-            if (!$line->product_id || $qty <= 0) {
+            if (!Product::lineMovesStock($line) || $qty <= 0) {
                 continue;
             }
 

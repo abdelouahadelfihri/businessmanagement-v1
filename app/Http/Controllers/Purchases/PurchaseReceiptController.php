@@ -346,12 +346,12 @@ class PurchaseReceiptController extends Controller
      */
     private function postStockMovements(PurchaseReceipt $receipt): void
     {
-        $receipt->loadMissing('items');
+        $receipt->loadMissing('items.product');
 
         foreach ($receipt->items as $line) {
             $accepted = (float) $line->received_quantity - (float) $line->rejected_quantity;
 
-            if (!$line->product_id || $accepted <= 0) {
+            if (!Product::lineMovesStock($line) || $accepted <= 0) {
                 continue;
             }
 
