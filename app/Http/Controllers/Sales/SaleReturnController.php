@@ -466,9 +466,17 @@ class SaleReturnController extends Controller
         $type = $reverse ? self::STOCK_OUT : self::STOCK_IN;
         $label = ($reverse ? 'Cancellation of sales return ' : 'Sales return ') . $return->return_number;
 
+        // a cancellation only takes out what this return really put in
+        $putIn = $reverse ? $return->stockMovements()->where('type', self::STOCK_IN)->pluck('product_id') : null;
+        $return->loadMissing('lines.product');
+
         foreach ($return->lines as $line) {
             // damaged / unsellable goods are not put back in the sellable stock
             if (!$line->restock || (float) $line->quantity <= 0 || !$line->product_id) {
+                continue;
+            }
+            // services and other products without stock tracking never enter the stock
+            if ($reverse ? !$putIn->contains($line->product_id) : !($line->product->track_stock ?? true)) {
                 continue;
             }
 

@@ -62,9 +62,11 @@ class SaleDeliveryStockService
     {
         $delivery->loadMissing('lines.product');
 
+        // Services and other products without stock tracking neither need stock nor move it
+        $lines = $delivery->lines->filter(fn($line) => $line->product_id && ($line->product->track_stock ?? true));
+
         // The same product can appear on several lines: check the cumulated quantity
-        $needs = $delivery->lines
-            ->whereNotNull('product_id')
+        $needs = $lines
             ->groupBy('product_id')
             ->map(fn($group) => (float) $group->sum('quantity'));
 
@@ -73,7 +75,7 @@ class SaleDeliveryStockService
             $available = $this->available((int) $productId, (int) $delivery->warehouse_id);
 
             if ($available + 0.0005 < $qty) {
-                $name = optional($delivery->lines->firstWhere('product_id', $productId)->product)->name
+                $name = optional($lines->firstWhere('product_id', $productId)->product)->name
                     ?? 'Product #' . $productId;
                 $errors[] = sprintf('%s (needed %s, available %s)', $name, $this->fmt($qty), $this->fmt($available));
             }
@@ -83,8 +85,8 @@ class SaleDeliveryStockService
             throw new DomainException('Insufficient stock in this warehouse: ' . implode('; ', $errors) . '.');
         }
 
-        foreach ($delivery->lines as $line) {
-            if ($line->product_id && (float) $line->quantity > 0) {
+        foreach ($lines as $line) {
+            if ((float) $line->quantity > 0) {
                 $this->record($delivery, (int) $line->product_id, (float) $line->quantity, self::TYPE_OUT);
             }
         }
