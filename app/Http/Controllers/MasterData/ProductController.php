@@ -49,7 +49,13 @@ class ProductController extends Controller
     {
         $product = Product::create($this->validated($request));
 
-        return $this->quickCreated($product->id, $product->name, ['details' => json_encode($product->pickerDetails())]) ?? redirect()
+        return $this->quickCreated($product->id, $product->name, [
+            'details' => json_encode($product->pickerDetails()),
+            // sales document lines fill these in when the product is chosen
+            'price' => (float) $product->sale_price,
+            'tax' => (float) $product->tax_rate,
+            'unit' => (string) $product->unit_label,
+        ]) ?? redirect()
             ->route('masterdata.products.show', $product)
             ->with('success', "Product {$product->name} created.");
     }
