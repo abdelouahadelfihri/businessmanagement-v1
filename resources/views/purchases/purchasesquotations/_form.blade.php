@@ -25,10 +25,10 @@
             @if($quotation->exists)
                 <input type="text" class="form-control" value="{{ $quotation->purchaseRequest->pr_number ?? '—' }}" disabled>
             @else
-                <select name="purchase_request_id" id="purchase_request_id" class="form-select">
+                <select name="purchase_request_id" id="purchase_request_id" data-picker="purchase request" class="form-select">
                     <option value="">— none —</option>
                     @foreach($purchaseRequests as $pr)
-                        <option value="{{ $pr->id }}" @selected($val('purchase_request_id') == $pr->id)>{{ $pr->pr_number }} — {{ \Illuminate\Support\Str::limit($pr->description, 40) }}</option>
+                        <option value="{{ $pr->id }}" data-details="{{ json_encode($pr->pickerDetails()) }}" @selected($val('purchase_request_id') == $pr->id)>{{ $pr->pr_number }} — {{ \Illuminate\Support\Str::limit($pr->description, 40) }}</option>
                     @endforeach
                 </select>
                 <small class="text-muted">Choosing an approved request fills in its products.</small>

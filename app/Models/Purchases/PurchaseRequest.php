@@ -45,6 +45,12 @@ class PurchaseRequest extends Model
         return $this->belongsTo(Supplier::class);
     }
 
+    /** Extra columns of the searchable purchase request field (see partials.picker). */
+    public function pickerDetails(): array
+    {
+        return ['Supplier' => $this->supplier?->name, 'Date' => $this->date?->format('d/m/Y'), 'Description' => $this->description];
+    }
+
     public function requestedBy()
     {
         return $this->belongsTo(User::class, 'requested_by');

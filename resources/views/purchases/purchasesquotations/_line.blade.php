@@ -1,10 +1,10 @@
 <tr>
     <td>
         <div class="input-group input-group-sm">
-            <select name="items[{{ $i }}][product_id]" class="form-select form-select-sm" required>
+            <select name="items[{{ $i }}][product_id]" data-picker="product" class="form-select form-select-sm" required>
                 <option value="">Select a product</option>
                 @foreach($products as $product)
-                    <option value="{{ $product->id }}" @selected(($row['product_id'] ?? null) == $product->id)>{{ $product->name }}</option>
+                    <option value="{{ $product->id }}" data-details="{{ json_encode($product->pickerDetails()) }}" @selected(($row['product_id'] ?? null) == $product->id)>{{ $product->name }}</option>
                 @endforeach
             </select>
             @include('partials.quick-add', ['route' => 'masterdata.products.create', 'title' => 'New product'])

@@ -96,7 +96,7 @@ class PurchaseQuotationController extends Controller
             'quotation' => $quotation,
             'comparison' => $this->compare($quotation),
             'otherSuppliers' => $quotation->isOpen()
-                ? Supplier::whereNotIn('id', $quotation->offers->pluck('supplier_id'))->orderBy('name')->get(['id', 'name'])
+                ? Supplier::whereNotIn('id', $quotation->offers->pluck('supplier_id'))->orderBy('name')->get(['id', 'name', 'phone', 'mobile', 'email', 'city'])
                 : collect(),
         ]);
     }
@@ -357,10 +357,10 @@ class PurchaseQuotationController extends Controller
             'lines' => $lines ?: [[]],
             'supplierIds' => $supplierIds,
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
-            'products' => Product::orderBy('name')->get(['id', 'name']),
+            'products' => Product::with('category')->orderBy('name')->get(['id', 'name', 'code', 'bar_code', 'category_id', 'sale_price']),
             'purchaseRequests' => $quotation->exists
                 ? collect()
-                : PurchaseRequest::where('status', 'approved')->orderByDesc('id')->get(['id', 'pr_number', 'description']),
+                : PurchaseRequest::with('supplier')->where('status', 'approved')->orderByDesc('id')->get(['id', 'pr_number', 'description', 'supplier_id', 'date']),
         ];
     }
 

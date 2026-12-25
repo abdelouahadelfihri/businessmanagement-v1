@@ -148,12 +148,14 @@
                 <div class="card-footer">
                     <form method="POST" action="{{ route('purchases.purchasesquotations.invite', $q) }}" class="d-flex gap-2">
                         @csrf
-                        <select name="supplier_id" class="form-select form-select-sm" style="max-width:280px;" required aria-label="Supplier to add">
-                            <option value="">Ask another supplier...</option>
-                            @foreach($otherSuppliers as $supplier)
-                                <option value="{{ $supplier->id }}">{{ $supplier->name }}</option>
-                            @endforeach
-                        </select>
+                        <div class="flex-grow-1" style="max-width:280px;">
+                            <select name="supplier_id" data-picker="supplier" class="form-select form-select-sm" required aria-label="Supplier to add">
+                                <option value="">Ask another supplier...</option>
+                                @foreach($otherSuppliers as $supplier)
+                                    <option value="{{ $supplier->id }}" data-details="{{ json_encode($supplier->pickerDetails()) }}">{{ $supplier->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <button class="btn btn-sm btn-outline-primary">Add</button>
                     </form>
                 </div>
