@@ -61,6 +61,16 @@ class PurchaseReturn extends Model
         'total' => 'decimal:2',
     ];
 
+    /** Extra columns of the searchable purchase return field (see partials.picker). */
+    public function pickerDetails(): array
+    {
+        return [
+            'Receipt' => $this->receipt?->receipt_number,
+            'Reference' => $this->reference,
+            'Date' => $this->date?->format('d/m/Y'),
+        ];
+    }
+
     public function supplier()
     {
         return $this->belongsTo(Supplier::class);

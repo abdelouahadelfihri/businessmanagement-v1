@@ -26,12 +26,14 @@
                             @else
                                 <form method="GET" action="{{ route('purchases.purchasescreditnotes.create') }}">
                                     <label class="form-label" for="purchase_return_id">Purchase return</label>
-                                    <select name="purchase_return_id" id="purchase_return_id" class="form-select mb-3" required>
-                                        <option value="">Select a return</option>
-                                        @foreach($returns as $return)
-                                            <option value="{{ $return->id }}">{{ $return->return_number }} — {{ $return->supplier->name ?? '—' }} ({{ number_format($return->total, 2) }} {{ $return->currency }})</option>
-                                        @endforeach
-                                    </select>
+                                    <div class="mb-3">
+                                        <select name="purchase_return_id" id="purchase_return_id" data-picker="purchase return" class="form-select" required>
+                                            <option value="">Select a return</option>
+                                            @foreach($returns as $return)
+                                                <option value="{{ $return->id }}" data-details="{{ json_encode($return->pickerDetails()) }}">{{ $return->return_number }} — {{ $return->supplier->name ?? '—' }} ({{ number_format($return->total, 2) }} {{ $return->currency }})</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
                                     <button class="btn btn-primary w-100">Continue</button>
                                 </form>
                             @endif
@@ -48,12 +50,14 @@
                             @else
                                 <form method="GET" action="{{ route('purchases.purchasescreditnotes.create') }}">
                                     <label class="form-label" for="purchase_invoice_id">Purchase invoice</label>
-                                    <select name="purchase_invoice_id" id="purchase_invoice_id" class="form-select mb-3" required>
-                                        <option value="">Select an invoice</option>
-                                        @foreach($invoices as $invoice)
-                                            <option value="{{ $invoice->id }}">{{ $invoice->invoice_number }} — {{ $invoice->supplier->name ?? '—' }} ({{ number_format($invoice->total, 2) }} {{ $invoice->currency }})</option>
-                                        @endforeach
-                                    </select>
+                                    <div class="mb-3">
+                                        <select name="purchase_invoice_id" id="purchase_invoice_id" data-picker="purchase invoice" class="form-select" required>
+                                            <option value="">Select an invoice</option>
+                                            @foreach($invoices as $invoice)
+                                                <option value="{{ $invoice->id }}" data-details="{{ json_encode($invoice->pickerDetails()) }}">{{ $invoice->invoice_number }} — {{ $invoice->supplier->name ?? '—' }} ({{ number_format($invoice->total, 2) }} {{ $invoice->currency }})</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
                                     <button class="btn btn-primary w-100">Continue</button>
                                 </form>
                             @endif
@@ -67,12 +71,14 @@
                         <div class="card-body">
                             <form method="GET" action="{{ route('purchases.purchasescreditnotes.create') }}">
                                 <label class="form-label" for="supplier_id">Supplier</label>
-                                <select name="supplier_id" id="supplier_id" class="form-select mb-3" required>
-                                    <option value="">Select a supplier</option>
-                                    @foreach($suppliers as $supplier)
-                                        <option value="{{ $supplier->id }}">{{ $supplier->name }}</option>
-                                    @endforeach
-                                </select>
+                                <div class="mb-3">
+                                    <select name="supplier_id" id="supplier_id" data-picker="supplier" class="form-select" required>
+                                        <option value="">Select a supplier</option>
+                                        @foreach($suppliers as $supplier)
+                                            <option value="{{ $supplier->id }}" data-details="{{ json_encode($supplier->pickerDetails()) }}">{{ $supplier->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
                                 <button class="btn btn-primary w-100">Continue</button>
                             </form>
                         </div>

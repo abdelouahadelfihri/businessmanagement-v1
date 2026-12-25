@@ -204,9 +204,9 @@
                                     @csrf
                                     <div class="col-md-5">
                                         <label class="form-label mb-1" for="apply_invoice">Invoice *</label>
-                                        <select name="purchase_invoice_id" id="apply_invoice" class="form-select" required>
+                                        <select name="purchase_invoice_id" id="apply_invoice" data-picker="purchase invoice" class="form-select" required>
                                             @foreach($openInvoices as $invoice)
-                                                <option value="{{ $invoice->id }}" data-max="{{ min($n->remaining, $invoice->balance_due) }}">
+                                                <option value="{{ $invoice->id }}" data-details="{{ json_encode($invoice->pickerDetails()) }}" data-max="{{ min($n->remaining, $invoice->balance_due) }}">
                                                     {{ $invoice->invoice_number }} — due {{ number_format($invoice->balance_due, 2) }}</option>
                                             @endforeach
                                         </select>
@@ -293,7 +293,7 @@
 @push('scripts')
     <script>
         document.getElementById('apply_invoice')?.addEventListener('change', e => {
-            document.getElementById('apply_amount').value = e.target.selectedOptions[0].dataset.max;
+            document.getElementById('apply_amount').value = e.target.selectedOptions[0]?.dataset.max ?? ''; // no option while the field is empty
         });
     </script>
 @endpush

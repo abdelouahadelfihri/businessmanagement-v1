@@ -66,10 +66,10 @@
         </div>
         <div class="col-md-4">
             <label class="form-label">Deduct from invoice</label>
-            <select name="purchase_invoice_id" class="form-select">
+            <select name="purchase_invoice_id" id="purchase_invoice_id" data-picker="purchase invoice" class="form-select">
                 <option value="">— none, keep as supplier credit —</option>
                 @foreach($invoices as $invoice)
-                    <option value="{{ $invoice->id }}" @selected($val('purchase_invoice_id') == $invoice->id)>
+                    <option value="{{ $invoice->id }}" data-details="{{ json_encode($invoice->pickerDetails()) }}" @selected($val('purchase_invoice_id') == $invoice->id)>
                         {{ $invoice->invoice_number }} — due {{ number_format($invoice->balance_due, 2) }} {{ $invoice->currency }}
                     </option>
                 @endforeach
@@ -102,7 +102,7 @@
             <table class="table table-bordered align-middle mb-0" id="linesTable">
                 <thead class="table-light">
                     <tr>
-                        <th style="min-width:160px;">Product</th>
+                        <th style="min-width:240px;">Product</th>
                         <th style="min-width:180px;">Description *</th>
                         <th style="min-width:80px;">Unit</th>
                         <th style="min-width:100px;">Qty *</th>
@@ -177,7 +177,7 @@
     <script>
         (function () {
             const body = document.querySelector('#linesTable tbody');
-            const template = document.getElementById('lineTemplate').innerHTML;
+            const template = document.getElementById('lineTemplate'); // read for each new line: products created meanwhile are added to it
             let next = {{ count($rows) }};
             const round = n => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -197,7 +197,7 @@
             }
 
             document.getElementById('addLine').addEventListener('click', () => {
-                body.insertAdjacentHTML('beforeend', template.replaceAll('__i__', next++));
+                body.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__i__', next++));
                 recalc();
             });
 

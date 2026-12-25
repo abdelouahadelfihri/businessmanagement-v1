@@ -92,12 +92,12 @@ class PurchaseCreditNoteController extends Controller
         } else {
             return view('purchases.purchasescreditnotes.create', [
                 'note' => null,
-                'returns' => PurchaseReturn::with('supplier')->where('status', 'validated')
+                'returns' => PurchaseReturn::with(['supplier', 'receipt'])->where('status', 'validated')
                     ->whereDoesntHave('creditNotes', fn($q) => $q->where('status', '!=', 'cancelled'))
                     ->latest('id')->get(),
                 'invoices' => PurchaseInvoice::with('supplier')->where('status', 'validated')
                     ->whereNotNull('supplier_id')->latest('id')->get(),
-                'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
+                'suppliers' => Supplier::orderBy('name')->get(['id', 'name', 'phone', 'mobile', 'email', 'city']),
             ]);
         }
 
@@ -307,7 +307,7 @@ class PurchaseCreditNoteController extends Controller
             'note' => $note,
             'lines' => $lines ?: [[]],
             'invoices' => $this->invoicesFor($note->supplier_id),
-            'products' => Product::orderBy('name')->get(['id', 'name']),
+            'products' => Product::with('category')->orderBy('name')->get(['id', 'name', 'code', 'bar_code', 'category_id', 'sale_price']),
         ];
     }
 
