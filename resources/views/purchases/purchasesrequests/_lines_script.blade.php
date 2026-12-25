@@ -1,4 +1,4 @@
-{{-- Line items table. Expects $products and $lines (rows to show first; one empty row when there are none). --}}
+{{-- Line items table. Expects $products (id, name, details) and $lines (rows to show first; one empty row when there are none). --}}
 @push('scripts')
     <script>
         (function () {
@@ -13,6 +13,7 @@
                 let options = '<option value="">-- Free text --</option>';
                 products.forEach(p => {
                     const option = new Option(p.name, p.id);
+                    option.dataset.details = p.details;
                     option.toggleAttribute('selected', String(selectedId ?? '') === String(p.id));
                     options += option.outerHTML;
                 });
@@ -26,7 +27,7 @@
                 tr.innerHTML = `
                         <td>
                             <div class="input-group flex-nowrap">
-                                <select name="lines[${rowIndex}][product_id]" class="form-select product-select">
+                                <select name="lines[${rowIndex}][product_id]" class="form-select product-select" data-picker="product">
                                     ${buildProductOptions(line?.product_id)}
                                 </select>
                                 @include('partials.quick-add', ['route' => 'masterdata.products.create', 'title' => 'New product'])
@@ -83,7 +84,9 @@
             }
 
             // A product created from a line's "+" button is offered on the next lines too
-            linesBody.addEventListener('quick-created', e => products.push({ id: e.detail.id, name: e.detail.label }));
+            linesBody.addEventListener('quick-created', e => products.push({
+                id: e.detail.id, name: e.detail.label, details: e.detail.data.details,
+            }));
 
             document.getElementById('addLineBtn').addEventListener('click', () => addRow());
 

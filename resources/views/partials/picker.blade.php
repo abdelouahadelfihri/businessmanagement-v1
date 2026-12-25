@@ -304,7 +304,8 @@
             select.picker = picker;
 
             input.type = 'text';
-            input.className = select.className; // same look and size, arrow included
+            // Same look and size, arrow included, but not the classes a page's own script looks for
+            input.className = [...select.classList].filter(name => /^(form-|is-invalid)/.test(name)).join(' ');
             input.autocomplete = 'off';
             input.placeholder = [...select.options].find(option => !option.value)?.text ?? '';
             input.required = select.required;

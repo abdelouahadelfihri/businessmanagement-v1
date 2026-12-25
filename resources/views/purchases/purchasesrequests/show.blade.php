@@ -6,6 +6,27 @@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h1>Purchase Request Details</h1>
             <div class="d-flex gap-2">
+                @if($purchaseRequest->status === 'draft')
+                    @canroute('purchases.purchasesrequests.edit')
+                    <a href="{{ route('purchases.purchasesrequests.edit', $purchaseRequest) }}" class="btn btn-primary">
+                        <i class="bi bi-pencil-square"></i> Edit
+                    </a>
+                    @endcanroute
+                @endif
+                @if($purchaseRequest->status === 'pending')
+                    @canroute('purchases.purchasesrequests.approve')
+                    <form action="{{ route('purchases.purchasesrequests.approve', $purchaseRequest) }}" method="POST"
+                        onsubmit="return confirm('Approve this purchase request?');">
+                        @csrf
+                        <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> Approve</button>
+                    </form>
+                    @endcanroute
+                    @canroute('purchases.purchasesrequests.reject')
+                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal">
+                        <i class="bi bi-x-lg"></i> Reject
+                    </button>
+                    @endcanroute
+                @endif
                 @if($purchaseRequest->status === 'approved')
                     @canroute('purchases.purchasesquotations.create')
                     <a href="{{ route('purchases.purchasesquotations.create', ['purchase_request_id' => $purchaseRequest->id]) }}" class="btn btn-primary">
@@ -20,6 +41,10 @@
                 @endcanroute
             </div>
         </div>
+
+        @if(session('success'))
+            <div class="alert alert-success">{{ session('success') }}</div>
+        @endif
 
         <div class="card shadow-sm mb-4">
             <div class="card-body">
@@ -183,6 +208,30 @@
             </form>
             @endcanroute
         </div>
+
+        @if($purchaseRequest->status === 'pending')
+            @canroute('purchases.purchasesrequests.reject')
+            <div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectTitle" aria-hidden="true">
+                <div class="modal-dialog">
+                    <form class="modal-content" action="{{ route('purchases.purchasesrequests.reject', $purchaseRequest) }}" method="POST">
+                        @csrf
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5" id="rejectTitle">Reject {{ $purchaseRequest->pr_number }}</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <label class="form-label" for="rejection_reason">Rejection reason *</label>
+                            <textarea name="rejection_reason" id="rejection_reason" class="form-control" rows="3" maxlength="500" required></textarea>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-danger">Reject</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            @endcanroute
+        @endif
 
     </div>
 @endsection

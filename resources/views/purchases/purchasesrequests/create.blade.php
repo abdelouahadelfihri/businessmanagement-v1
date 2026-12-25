@@ -30,10 +30,10 @@
                     <div class="mb-3">
                         <label class="form-label">Supplier</label>
                         <div class="input-group">
-                            <select name="supplier_id" id="supplier_id" class="form-select @error('supplier_id') is-invalid @enderror" required>
+                            <select name="supplier_id" id="supplier_id" data-picker="supplier" class="form-select @error('supplier_id') is-invalid @enderror" required>
                                 <option value="">Select a supplier</option>
                                 @foreach($suppliers as $supplier)
-                                    <option value="{{ $supplier->id }}" @selected(old('supplier_id') == $supplier->id)>{{ $supplier->name }} ({{ $supplier->code }})</option>
+                                    <option value="{{ $supplier->id }}" data-details="{{ json_encode($supplier->pickerDetails()) }}" @selected(old('supplier_id') == $supplier->id)>{{ $supplier->name }} ({{ $supplier->code }})</option>
                                 @endforeach
                             </select>
                             @include('partials.quick-add', ['route' => 'masterdata.suppliers.create', 'title' => 'New supplier'])
@@ -75,22 +75,7 @@
                             </select>
                         </div>
 
-                        <!-- Status -->
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Status</label>
-                            <select name="status" class="form-control" required>
-                                <option value="draft" @selected(old('status', 'draft') == 'draft')>Draft</option>
-                                <option value="pending" @selected(old('status') == 'pending')>Pending</option>
-                                <option value="approved" @selected(old('status') == 'approved')>Approved</option>
-                                <option value="rejected" @selected(old('status') == 'rejected')>Rejected</option>
-                                <option value="ordered" @selected(old('status') == 'ordered')>Ordered</option>
-                                <option value="completed" @selected(old('status') == 'completed')>Completed</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Currency (total_amount removed — now computed from lines) -->
-                    <div class="row">
+                        <!-- Currency (total_amount removed — now computed from lines) -->
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Currency</label>
                             <input type="text" name="currency" class="form-control" maxlength="3"
@@ -156,8 +141,12 @@
                         <a href="{{ route('purchases.purchasesrequests.index') }}" class="btn btn-outline-secondary me-2">
                             Cancel
                         </a>
-                        <button type="submit" class="btn btn-primary">
-                            Save
+                        <button type="submit" name="status" value="draft" class="btn btn-secondary me-2">
+                            <i class="bi bi-save"></i> Save as draft
+                        </button>
+                        <button type="submit" name="status" value="pending" class="btn btn-primary"
+                            onclick="return confirm('Submit for approval? The request can no longer be edited.');">
+                            <i class="bi bi-send"></i> Submit for approval
                         </button>
                     </div>
                 </form>

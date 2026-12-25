@@ -45,10 +45,7 @@ class PurchaseRequestController extends Controller
 
     public function create()
     {
-        $suppliers = Supplier::orderBy('name')->get();
-        $products = Product::select('id', 'name')->orderBy('name')->get();
-
-        return view('purchases.purchasesrequests.create', compact('suppliers', 'products'));
+        return view('purchases.purchasesrequests.create', $this->formData());
     }
 
     public function store(Request $request)
@@ -96,7 +93,7 @@ class PurchaseRequestController extends Controller
 
         return redirect()
             ->route('purchases.purchasesrequests.show', $purchaseRequest)
-            ->with('success', 'Purchase request created successfully.');
+            ->with('success', $purchaseRequest->status === 'pending' ? 'Purchase request submitted for approval.' : 'Purchase request saved as draft.');
     }
 
     public function show(PurchaseRequest $purchaseRequest)
@@ -110,8 +107,6 @@ class PurchaseRequestController extends Controller
         // CHANGED: only drafts can be edited (matches the buttons in the index view)
         abort_unless($purchaseRequest->status === 'draft', 403, 'Only draft requests can be edited.');
 
-        $suppliers = Supplier::orderBy('name')->get();
-        $products = Product::select('id', 'name')->orderBy('name')->get();
         $purchaseRequest->load('lines');
 
         $existingLines = $purchaseRequest->lines->map(function ($line) {
@@ -125,7 +120,7 @@ class PurchaseRequestController extends Controller
         })->values();
 
         // CHANGED: view name now matches the other actions (purchasesrequests)
-        return view('purchases.purchasesrequests.edit', compact('purchaseRequest', 'suppliers', 'products', 'existingLines'));
+        return view('purchases.purchasesrequests.edit', compact('purchaseRequest', 'existingLines') + $this->formData());
     }
 
     public function update(Request $request, PurchaseRequest $purchaseRequest)
@@ -138,7 +133,7 @@ class PurchaseRequestController extends Controller
             'date' => 'required|date',
             'expected_date' => 'nullable|date|after_or_equal:date',
             'priority' => 'required|in:low,medium,high,urgent',
-            'status' => 'required|in:draft,pending', // CHANGED: approval only goes through approve()/reject()
+            'status' => 'nullable|in:draft,pending', // CHANGED: approval only goes through approve()/reject()
             'currency' => 'nullable|string|size:3',
             'notes' => 'nullable|string',
             'attachment' => 'nullable|file|max:10240',
@@ -150,6 +145,7 @@ class PurchaseRequestController extends Controller
             'lines.*.unit_price' => 'required|numeric|min:0',
         ], self::LINE_MESSAGES);
         $validated['currency'] = $validated['currency'] ?? Settings::defaultCurrency();
+        $validated['status'] = $validated['status'] ?? 'draft';
 
         if ($request->hasFile('attachment')) {
             if ($purchaseRequest->attachment) {
@@ -174,7 +170,7 @@ class PurchaseRequestController extends Controller
 
         return redirect()
             ->route('purchases.purchasesrequests.show', $purchaseRequest)
-            ->with('success', 'Purchase request updated successfully.');
+            ->with('success', $purchaseRequest->status === 'pending' ? 'Purchase request submitted for approval.' : 'Purchase request updated.');
     }
 
     public function destroy(PurchaseRequest $purchaseRequest)
@@ -220,6 +216,21 @@ class PurchaseRequestController extends Controller
         ]);
 
         return back()->with('success', 'Purchase request rejected.');
+    }
+
+    /** Choices of the create and edit forms. */
+    private function formData(): array
+    {
+        return [
+            'suppliers' => Supplier::orderBy('name')->get(),
+            'products' => Product::with('category')->orderBy('name')
+                ->get(['id', 'name', 'code', 'bar_code', 'category_id', 'sale_price'])
+                ->map(fn(Product $product) => [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'details' => json_encode($product->pickerDetails()),
+                ]),
+        ];
     }
 
     /**

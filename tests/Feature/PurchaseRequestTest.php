@@ -56,6 +56,31 @@ class PurchaseRequestTest extends TestCase
             ->assertOk()->assertSee('Office cleaning');
     }
 
+    public function test_status_follows_the_buttons_and_approval_happens_on_the_request(): void
+    {
+        $lines = [['product_id' => '', 'description' => 'Chairs', 'quantity' => 1, 'unit_price' => 5]];
+        $this->get(route('purchases.purchasesrequests.create'))->assertOk()
+            ->assertSee('Submit for approval')->assertDontSee('<select name="status"', false);
+
+        // nobody approves from the form
+        $this->post(route('purchases.purchasesrequests.store'), $this->input($lines, ['status' => 'approved']))
+            ->assertSessionHasErrors('status');
+
+        $this->post(route('purchases.purchasesrequests.store'), $this->input($lines))->assertSessionHasNoErrors();
+        $purchaseRequest = PurchaseRequest::latest('id')->first();
+        $show = route('purchases.purchasesrequests.show', $purchaseRequest);
+        $approve = route('purchases.purchasesrequests.approve', $purchaseRequest);
+        $this->get($show)->assertOk()->assertDontSee($approve, false);
+
+        $this->put(route('purchases.purchasesrequests.update', $purchaseRequest), $this->input($lines, ['status' => 'pending']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('pending', $purchaseRequest->refresh()->status);
+        $this->get($show)->assertOk()->assertSee($approve, false)->assertSee('Rejection reason');
+
+        $this->post($approve)->assertSessionHasNoErrors();
+        $this->assertSame('approved', $purchaseRequest->refresh()->status);
+    }
+
     public function test_line_needs_a_product_or_a_description(): void
     {
         $this->post(route('purchases.purchasesrequests.store'), $this->input([

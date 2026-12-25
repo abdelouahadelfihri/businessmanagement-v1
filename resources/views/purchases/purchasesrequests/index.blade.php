@@ -13,6 +13,10 @@
             @endcanroute
         </div>
 
+        @if(session('success'))
+            <div class="alert alert-success">{{ session('success') }}</div>
+        @endif
+
         {{-- Filter & search form (outside the @if so it stays visible when no results match) --}}
         <div class="card shadow-sm mb-3">
             <div class="card-body">
