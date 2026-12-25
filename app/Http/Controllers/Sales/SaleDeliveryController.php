@@ -98,7 +98,7 @@ class SaleDeliveryController extends Controller
             'saleOrder' => $saleOrder,
             'lines' => $lines,
             'prefill' => $prefill,
-            'warehouses' => Warehouse::orderBy('name')->get(),
+            'warehouses' => Warehouse::with('location')->orderBy('name')->get(),
         ]);
     }
 
@@ -151,7 +151,7 @@ class SaleDeliveryController extends Controller
             'saleDelivery' => $saleDelivery,
             'saleOrder' => $saleOrder,
             'lines' => $this->buildLines($saleOrder, $saleDelivery),
-            'warehouses' => Warehouse::orderBy('name')->get(),
+            'warehouses' => Warehouse::with('location')->orderBy('name')->get(),
         ]);
     }
 

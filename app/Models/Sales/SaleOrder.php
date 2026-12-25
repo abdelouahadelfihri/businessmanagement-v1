@@ -111,6 +111,16 @@ class SaleOrder extends Model
 
     /* ---------------- Helpers ---------------- */
 
+    /** Extra columns when choosing one in a form (partials.picker). */
+    public function pickerDetails(): array
+    {
+        return [
+            'Reference' => $this->reference,
+            'Date' => $this->date?->format('d/m/Y'),
+            'Total' => number_format((float) $this->total, 2, '.', ' ') . ' ' . $this->currency,
+        ];
+    }
+
     /** SO-2026-0001, SO-2026-0002 ... (restarts every year) */
     public static function generateNumber(): string
     {

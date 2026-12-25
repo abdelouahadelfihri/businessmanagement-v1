@@ -48,12 +48,11 @@
         </div>
 
         <div class="col-md-4">
-            <label class="form-label">Warehouse (stock is taken from here) *</label>
-            <select name="warehouse_id" class="form-select" required>
+            <label class="form-label" for="warehouse_id">Warehouse (stock is taken from here) *</label>
+            <select name="warehouse_id" id="warehouse_id" data-picker="warehouse" class="form-select" required>
                 <option value="">Select a warehouse</option>
                 @foreach($warehouses as $warehouse)
-                    <option value="{{ $warehouse->id }}" @selected($val('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}
-                    </option>
+                    <option value="{{ $warehouse->id }}" data-details="{{ json_encode($warehouse->pickerDetails()) }}" @selected($val('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
                 @endforeach
             </select>
         </div>
@@ -104,9 +103,9 @@
                         <th class="text-end">Ordered</th>
                         <th class="text-end">Already delivered</th>
                         <th class="text-end">Remaining</th>
-                        <th style="width:140px;">Qty to deliver *</th>
+                        <th style="min-width:140px;">Qty to deliver *</th>
                         <th class="text-end">Unit price</th>
-                        <th class="text-end" style="width:130px;">Line total</th>
+                        <th class="text-end" style="min-width:130px;">Line total</th>
                     </tr>
                 </thead>
                 <tbody>

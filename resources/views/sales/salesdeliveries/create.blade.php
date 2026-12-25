@@ -23,11 +23,11 @@
                         <form method="GET" action="{{ route('sales.salesdeliveries.create') }}"
                             class="row g-2 align-items-end">
                             <div class="col-md-9">
-                                <label class="form-label mb-1">Sales order *</label>
-                                <select name="sales_order_id" class="form-select" required>
+                                <label class="form-label mb-1" for="sales_order_id">Sales order *</label>
+                                <select name="sales_order_id" id="sales_order_id" data-picker="sales order" class="form-select" required>
                                     <option value="">Select an order</option>
                                     @foreach($orders as $order)
-                                        <option value="{{ $order->id }}">
+                                        <option value="{{ $order->id }}" data-details="{{ json_encode($order->pickerDetails()) }}">
                                             {{ $order->order_number }} — {{ $order->customer->name ?? '—' }}
                                             ({{ ucfirst($order->status) }})
                                         </option>
