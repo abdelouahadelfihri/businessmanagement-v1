@@ -196,8 +196,8 @@ class PurchaseOrderController extends Controller
     {
         return [
             'suppliers' => Supplier::orderBy('name')->get(),
-            'products' => Product::orderBy('name')->get(),
-            'purchaseRequests' => PurchaseRequest::where('status', 'approved')->orderByDesc('id')->get(),
+            'products' => Product::with('category')->orderBy('name')->get(['id', 'name', 'code', 'bar_code', 'category_id', 'sale_price']),
+            'purchaseRequests' => PurchaseRequest::with('supplier')->where('status', 'approved')->orderByDesc('id')->get(),
         ];
     }
 

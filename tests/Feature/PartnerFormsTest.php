@@ -92,8 +92,8 @@ class PartnerFormsTest extends TestCase
             route('sales.salesquotations.create', ['customer_id' => $customer->id]) => $customer->id,
             route('purchases.purchasesorders.create', ['supplier_id' => $supplier->id]) => $supplier->id,
         ] as $url => $id) {
-            $this->get($url)->assertOk()->assertSee('<option value="' . $id . '" selected>', false)
-                ->assertSee('<option value="EUR" selected>', false);
+            $response = $this->get($url)->assertOk()->assertSee('<option value="EUR" selected>', false);
+            $this->assertMatchesRegularExpression('/<option value="' . $id . '"[^>]* selected>/', $response->getContent());
         }
 
         $this->get(route('purchases.purchasesorders.create', ['supplier_id' => 'x']))->assertOk();
