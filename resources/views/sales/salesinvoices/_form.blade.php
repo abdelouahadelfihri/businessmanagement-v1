@@ -106,11 +106,11 @@
                         <th class="text-end">Ordered</th>
                         <th class="text-end">Already invoiced</th>
                         <th class="text-end">Remaining</th>
-                        <th style="width:140px;">Qty to invoice *</th>
+                        <th style="min-width:140px;">Qty to invoice *</th>
                         <th class="text-end">Unit price</th>
                         <th class="text-end">Disc. %</th>
                         <th class="text-end">VAT %</th>
-                        <th class="text-end" style="width:130px;">Line total</th>
+                        <th class="text-end" style="min-width:130px;">Line total</th>
                     </tr>
                 </thead>
                 <tbody>
