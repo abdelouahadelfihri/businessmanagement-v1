@@ -80,7 +80,7 @@ class PurchaseReturnController extends Controller
         }
 
         $receipts = $receipt ? collect() : $this->returnableReceipts();
-        $warehouses = Warehouse::orderBy('name')->get();
+        $warehouses = Warehouse::with('location')->orderBy('name')->get();
 
         return view('purchases.purchasesreturns.create', compact(
             'receipt', 'receipts', 'lines', 'prefill', 'invoices', 'warehouses'
@@ -132,7 +132,7 @@ class PurchaseReturnController extends Controller
         $lines = $this->buildLines($receipt, $purchaseReturn);
         $prefill = [];
         $invoices = $this->invoicesFor($receipt);
-        $warehouses = Warehouse::orderBy('name')->get();
+        $warehouses = Warehouse::with('location')->orderBy('name')->get();
 
         return view('purchases.purchasesreturns.edit', compact(
             'purchaseReturn', 'receipt', 'lines', 'prefill', 'invoices', 'warehouses'
@@ -274,7 +274,7 @@ class PurchaseReturnController extends Controller
             ->groupBy('purchase_receipt_line_id')
             ->pluck('qty', 'purchase_receipt_line_id');
 
-        return PurchaseReceipt::with(['supplier', 'items'])
+        return PurchaseReceipt::with(['supplier', 'purchaseOrder', 'items'])
             ->where('status', 'validated')
             ->orderByDesc('id')
             ->get()
@@ -291,7 +291,7 @@ class PurchaseReturnController extends Controller
             ->where(fn($q) => $q->where('purchase_receipt_id', $receipt->id)
                 ->orWhere('purchase_order_id', $receipt->purchase_order_id))
             ->orderByDesc('id')
-            ->get(['id', 'invoice_number']);
+            ->get(['id', 'invoice_number', 'supplier_invoice_number', 'date', 'total', 'currency']);
     }
 
     /** Rejected goods never entered the stock, so only the accepted quantity can be returned. */

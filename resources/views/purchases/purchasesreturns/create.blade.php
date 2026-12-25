@@ -24,10 +24,10 @@
                             class="row g-2 align-items-end">
                             <div class="col-md-9">
                                 <label class="form-label mb-1">Purchase receipt *</label>
-                                <select name="purchase_receipt_id" class="form-select" required>
+                                <select name="purchase_receipt_id" id="purchase_receipt_id" data-picker="purchase receipt" class="form-select" required>
                                     <option value="">Select a receipt</option>
                                     @foreach($receipts as $item)
-                                        <option value="{{ $item->id }}">
+                                        <option value="{{ $item->id }}" data-details="{{ json_encode($item->pickerDetails()) }}">
                                             {{ $item->receipt_number }} — {{ $item->supplier->name ?? '—' }}
                                             ({{ optional($item->date)->format('Y-m-d') }})
                                         </option>

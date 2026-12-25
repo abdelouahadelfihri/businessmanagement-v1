@@ -94,6 +94,16 @@ class PurchaseInvoice extends Model
         });
     }
 
+    /** Extra columns of the searchable purchase invoice field (see partials.picker). */
+    public function pickerDetails(): array
+    {
+        return [
+            'Supplier invoice n°' => $this->supplier_invoice_number,
+            'Date' => $this->date?->format('d/m/Y'),
+            'Total' => number_format((float) $this->total, 2, '.', ' ') . ' ' . $this->currency,
+        ];
+    }
+
     /**
      * An invoice linked to a purchase order or a receipt does NOT move stock
      * (the goods receipt already did). Only a "direct" invoice does.
