@@ -173,7 +173,34 @@ class PurchaseOrder extends Model
         return $this->belongsTo(\App\Models\User::class, 'approved_by');
     }
 
+    /** Its invoices, including those linked only to one of its receipts. */
+    public function invoicesQuery(): Builder
+    {
+        return PurchaseInvoice::query()->where(fn(Builder $q) => $q
+            ->where('purchase_order_id', $this->id)
+            ->orWhere(fn(Builder $r) => $r->whereNull('purchase_order_id')
+                ->whereHas('purchaseReceipt', fn(Builder $p) => $p->where('purchase_order_id', $this->id))));
+    }
+
     // Helpers
+
+    /** Paid amount and payment status, from the payments and credits of its validated invoices. */
+    public function syncPayment(): void
+    {
+        $order = static::lockForUpdate()->find($this->id);
+        if (!$order) {
+            return;
+        }
+
+        $paid = round((float) $order->invoicesQuery()->where('status', 'validated')
+            ->selectRaw('COALESCE(SUM(COALESCE(amount_paid, 0) + amount_credited), 0) as paid')->value('paid'), 2);
+
+        $order->update([
+            'paid_amount' => $paid,
+            'payment_status' => $paid <= 0 ? 'unpaid' : ($paid >= round((float) $order->total_amount, 2) ? 'paid' : 'partial'),
+        ]);
+    }
+
     public function getBalanceDueAttribute()
     {
         return $this->total_amount - $this->paid_amount;

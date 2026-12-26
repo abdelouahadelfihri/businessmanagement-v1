@@ -102,6 +102,13 @@ class PurchaseInvoice extends Model
                 $model->payment_status = 'unpaid';
             }
         });
+
+        // The payment status of the purchase order follows its invoices
+        static::saved(function ($model) {
+            if ($model->wasRecentlyCreated || $model->wasChanged(['status', 'amount_paid', 'amount_credited'])) {
+                ($model->purchaseOrder ?? $model->purchaseReceipt?->purchaseOrder)?->syncPayment();
+            }
+        });
     }
 
     /** Extra columns of the searchable purchase invoice field (see partials.picker). */

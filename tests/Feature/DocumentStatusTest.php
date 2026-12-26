@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\MasterData\Customer;
 use App\Models\MasterData\Supplier;
 use App\Models\MasterData\Warehouse;
+use App\Models\Purchases\PurchaseInvoice;
 use App\Models\Purchases\PurchaseOrder;
 use App\Models\Purchases\PurchaseReceipt;
 use App\Models\Purchases\PurchaseRequest;
@@ -159,6 +160,42 @@ class DocumentStatusTest extends TestCase
             ])->assertSessionHasNoErrors()->assertRedirect();
             $this->assertSame([$status, $requestStatus, $date], [$order->refresh()->status, $request->refresh()->status, $order->received_date?->format('Y-m-d')]);
         }
+    }
+
+    public function test_purchase_order_payment_follows_its_invoices(): void
+    {
+        $order = $this->order($this->request()); // total 20
+        $receipt = PurchaseReceipt::create([
+            'purchase_order_id' => $order->id, 'supplier_id' => $order->supplier_id, 'date' => '2026-12-22', 'currency' => 'MAD',
+            'warehouse_id' => Warehouse::create(['name' => 'Status depot', 'code' => 'STC' . random_int(100, 999), 'type' => array_key_first(Warehouse::TYPES)])->id,
+            'quality_status' => array_key_first(PurchaseReceipt::QUALITY_STATUSES), 'status' => 'validated',
+        ]);
+        $invoice = fn(array $data) => PurchaseInvoice::create($data + [
+            'supplier_id' => $order->supplier_id, 'invoice_number' => 'ZZ-' . uniqid(), 'date' => '2026-12-22', 'currency' => 'MAD',
+            'subtotal' => 10, 'total' => 10, 'status' => 'validated', 'validated_at' => now(),
+        ]);
+        $first = $invoice(['purchase_order_id' => $order->id]);
+        $second = $invoice(['purchase_receipt_id' => $receipt->id]); // linked through the receipt only
+        $check = function (string $status, float $paid) use ($order) {
+            $order->refresh();
+            $this->assertSame([$status, $paid, 20 - $paid], [$order->payment_status, (float) $order->paid_amount, (float) $order->balance_due]);
+        };
+        $check('unpaid', 0);
+
+        $pay = fn($i, $amount) => $this->post(route('purchases.purchasesinvoices.payment', $i), ['amount' => $amount, 'payment_method' => 'cash', 'paid_at' => '2026-12-23'])
+            ->assertSessionHasNoErrors();
+        $pay($first, 10);
+        $check('partial', 10);
+        $pay($second, 6);
+        $check('partial', 16);
+
+        $second->refresh()->fill(['amount_credited' => 4])->refreshPaymentStatus(); // as a credit note does
+        $second->save();
+        $check('paid', 20);
+        $this->get(route('purchases.purchasesorders.index', ['payment_status' => 'paid', 'search' => $order->po_number]))->assertOk()->assertSee('Status supplier');
+
+        $this->delete(route('finances.payments.destroy', $first->payments()->first()))->assertSessionHas('success');
+        $check('partial', 10);
     }
 
     public function test_request_that_was_not_approved_keeps_its_status(): void

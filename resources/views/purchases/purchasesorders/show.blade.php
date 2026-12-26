@@ -193,7 +193,7 @@
                             <span>Total</span><span>{{ number_format($purchaseOrder->total_amount, 2) }} {{ $purchaseOrder->currency }}</span>
                         </div>
                         <div class="d-flex justify-content-between mt-2 text-muted">
-                            <span>Paid</span><span>{{ number_format($purchaseOrder->paid_amount, 2) }}</span>
+                            <span>Paid or credited</span><span>{{ number_format($purchaseOrder->paid_amount, 2) }}</span>
                         </div>
                         <div class="d-flex justify-content-between text-muted">
                             <span>Balance due</span><span>{{ number_format($purchaseOrder->balance_due, 2) }}</span>
