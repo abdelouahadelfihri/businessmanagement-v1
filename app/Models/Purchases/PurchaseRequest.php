@@ -67,6 +67,26 @@ class PurchaseRequest extends Model
         };
     }
 
+    /**
+     * approved <-> ordered <-> completed, from its purchase orders (deleted and cancelled ones do not count).
+     * Completed: everything on its orders was received. Called by PurchaseOrder whenever an order changes.
+     */
+    public function syncOrderStatus(): void
+    {
+        if (!in_array($this->status, ['approved', 'ordered', 'completed'], true)) {
+            return;
+        }
+
+        $orders = $this->orders()->where('status', '!=', PurchaseOrder::STATUS_CANCELLED)->pluck('status');
+        $received = [PurchaseOrder::STATUS_RECEIVED, PurchaseOrder::STATUS_CLOSED];
+
+        $this->update(['status' => match (true) {
+            $orders->isEmpty() => 'approved',
+            $orders->every(fn($status) => in_array($status, $received, true)) => 'completed',
+            default => 'ordered',
+        }]);
+    }
+
     public function orders()
     {
         return $this->hasMany(PurchaseOrder::class, 'request_id');

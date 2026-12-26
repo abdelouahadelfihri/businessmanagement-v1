@@ -99,6 +99,18 @@ class PurchaseOrder extends Model
             $next = $last ? ((int) substr($last, -5)) + 1 : 1;
             $model->po_number = $prefix . str_pad($next, 5, '0', STR_PAD_LEFT);
         });
+
+        // The purchase request follows its orders; when the order moves to another request, both do
+        $syncRequests = fn($model) => PurchaseRequest::findMany(
+            array_filter([$model->request_id, $model->getOriginal('request_id')])
+        )->each->syncOrderStatus();
+
+        static::saved(function ($model) use ($syncRequests) {
+            if ($model->wasRecentlyCreated || $model->wasChanged(['status', 'request_id'])) {
+                $syncRequests($model);
+            }
+        });
+        static::deleted($syncRequests);
     }
 
     /** Extra columns of the searchable purchase order field (see partials.picker). */

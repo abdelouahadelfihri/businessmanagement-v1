@@ -144,6 +144,35 @@ class SaleOrder extends Model
 
     /* ---------------- Helpers ---------------- */
 
+    /**
+     * delivered <-> invoiced, from the invoices really issued (drafts and cancelled ones do not count).
+     * An order invoiced before its delivery stays open until everything is delivered.
+     * Call inside a DB transaction after an invoice or a delivery changed.
+     */
+    public function syncInvoiced(): void
+    {
+        $order = static::lockForUpdate()->with('items')->findOrFail($this->id);
+        $invoiced = SalesInvoiceLine::whereIn('order_line_id', $order->items->modelKeys())
+            ->whereHas('invoice', fn($q) => $q->whereIn('status', ['issued', 'partial', 'paid']))
+            ->selectRaw('order_line_id, SUM(quantity) as quantity')
+            ->groupBy('order_line_id')
+            ->pluck('quantity', 'order_line_id');
+
+        foreach ($order->items as $line) {
+            $line->update(['invoiced_quantity' => $invoiced[$line->id] ?? 0]);
+        }
+
+        if (in_array($order->status, ['delivered', 'invoiced'], true)) {
+            // Invoices keep 2 decimals of the quantity
+            $done = $order->items->isNotEmpty() && $order->items->every(
+                fn($line) => (float) $line->invoiced_quantity + 0.0051 >= (float) $line->quantity
+            );
+            $order->update(['status' => $done ? 'invoiced' : 'delivered']);
+        }
+
+        $this->refresh();
+    }
+
     /** Extra columns when choosing one in a form (partials.picker). */
     public function pickerDetails(): array
     {

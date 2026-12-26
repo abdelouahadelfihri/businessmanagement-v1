@@ -180,7 +180,7 @@ class PurchaseReceiptController extends Controller
             $this->postStockMovements($purchaseReceipt);
 
             if ($purchaseReceipt->purchaseOrder) {
-                $this->syncOrderStatus($purchaseReceipt->purchaseOrder);
+                $this->syncOrderStatus($purchaseReceipt->purchaseOrder, $purchaseReceipt->date);
             }
         });
 
@@ -329,7 +329,7 @@ class PurchaseReceiptController extends Controller
      * Move the purchase order to "partially_received" or "received"
      * depending on the validated receipts linked to its lines.
      */
-    private function syncOrderStatus(PurchaseOrder $order): void
+    private function syncOrderStatus(PurchaseOrder $order, $date): void
     {
         if (!in_array($order->status, ['approved', 'sent', 'partially_received'], true)) {
             return;
@@ -345,7 +345,9 @@ class PurchaseReceiptController extends Controller
             return $received >= (float) $line->quantity;
         });
 
-        $order->update(['status' => $fullyReceived ? 'received' : 'partially_received']);
+        $order->update($fullyReceived
+            ? ['status' => 'received', 'received_date' => $date]
+            : ['status' => 'partially_received']);
     }
 
     /**

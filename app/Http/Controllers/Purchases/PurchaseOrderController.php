@@ -90,7 +90,7 @@ class PurchaseOrderController extends Controller
 
         $purchaseOrder->load('items');
 
-        return view('purchases.purchasesorders.edit', $this->formData() + compact('purchaseOrder'));
+        return view('purchases.purchasesorders.edit', $this->formData($purchaseOrder->request_id) + compact('purchaseOrder'));
     }
 
     public function update(Request $request, PurchaseOrder $purchaseOrder)
@@ -201,12 +201,15 @@ class PurchaseOrderController extends Controller
 
     // ---------- Helpers ----------
 
-    private function formData(): array
+    private function formData(?int $currentRequestId = null): array
     {
         return [
             'suppliers' => Supplier::orderBy('name')->get(),
             'products' => Product::with('category')->orderBy('name')->get(['id', 'name', 'code', 'bar_code', 'category_id', 'sale_price']),
-            'purchaseRequests' => PurchaseRequest::with('supplier')->where('status', 'approved')->orderByDesc('id')->get(),
+            // Ordered ones stay available: a request can be split over several suppliers
+            'purchaseRequests' => PurchaseRequest::with('supplier')->whereIn('status', ['approved', 'ordered'])
+                ->when($currentRequestId, fn($q) => $q->orWhere('id', $currentRequestId))
+                ->orderByDesc('id')->get(),
         ];
     }
 

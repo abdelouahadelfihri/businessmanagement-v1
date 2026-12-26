@@ -54,7 +54,7 @@
             <select name="request_id" id="request_id" data-picker="purchase request" class="form-select">
                 <option value="">— None —</option>
                 @foreach($purchaseRequests as $pr)
-                    <option value="{{ $pr->id }}" data-details="{{ json_encode($pr->pickerDetails()) }}" @selected($val('request_id') == $pr->id)>{{ $pr->pr_number }}</option>
+                    <option value="{{ $pr->id }}" data-details="{{ json_encode($pr->pickerDetails()) }}" @selected($val('request_id') == $pr->id)>{{ $pr->pr_number }}{{ $pr->status === 'ordered' ? ' (already ordered)' : '' }}</option>
                 @endforeach
             </select>
         </div>

@@ -174,7 +174,7 @@ class SaleOrderController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
-    /*  Workflow: draft → confirmed → processing → delivered              */
+    /*  Workflow: draft → confirmed → processing → delivered → invoiced   */
     /* ------------------------------------------------------------------ */
 
     public function confirm(SaleOrder $saleOrder)
@@ -208,6 +208,7 @@ class SaleOrderController extends Controller
         DB::transaction(function () use ($saleOrder) {
             $saleOrder->items()->update(['delivered_quantity' => DB::raw('quantity')]);
             $saleOrder->update(['status' => 'delivered', 'delivered_at' => now()]);
+            $saleOrder->syncInvoiced(); // it may have been invoiced before the delivery
         });
 
         return back()->with('success', 'Order marked as delivered.');

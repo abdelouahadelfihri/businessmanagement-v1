@@ -193,7 +193,7 @@ class SaleInvoiceController extends Controller
             return back()->with('error', 'This invoice has no lines.');
         }
 
-        $this->issue($saleInvoice);
+        DB::transaction(fn() => $this->issue($saleInvoice));
 
         return redirect()->route('sales.salesinvoices.show', $saleInvoice)->with('success', 'Invoice issued.');
     }
@@ -210,12 +210,15 @@ class SaleInvoiceController extends Controller
 
         $request->validate(['cancellation_reason' => 'nullable|string|max:255']);
 
-        $saleInvoice->update([
-            'status' => 'cancelled',
-            'cancelled_at' => now(),
-            'cancellation_reason' => $request->input('cancellation_reason'),
-            'balance_due' => 0,
-        ]);
+        DB::transaction(function () use ($saleInvoice, $request) {
+            $saleInvoice->update([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+                'cancellation_reason' => $request->input('cancellation_reason'),
+                'balance_due' => 0,
+            ]);
+            $saleInvoice->salesOrder?->syncInvoiced(); // its lines can be invoiced again
+        });
 
         return redirect()->route('sales.salesinvoices.show', $saleInvoice)->with('success', 'Invoice cancelled.');
     }
@@ -421,5 +424,6 @@ class SaleInvoiceController extends Controller
         }
 
         $invoice->save();
+        $invoice->salesOrder?->syncInvoiced();
     }
 }

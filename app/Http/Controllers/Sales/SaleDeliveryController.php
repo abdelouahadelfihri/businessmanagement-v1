@@ -245,7 +245,7 @@ class SaleDeliveryController extends Controller
                     $order = SaleOrder::whereKey($delivery->sales_order_id)->lockForUpdate()->firstOrFail();
 
                     if ($order->status === 'invoiced') {
-                        throw new DomainException('The order is already invoiced: this delivery cannot be cancelled.');
+                        throw new DomainException('The order is already invoiced: cancel its invoice before cancelling this delivery.');
                     }
 
                     $delivery->load('lines');
@@ -360,6 +360,7 @@ class SaleDeliveryController extends Controller
 
         if ($allDelivered) {
             $order->update(['status' => 'delivered', 'delivered_at' => $order->delivered_at ?? now()]);
+            $order->syncInvoiced(); // it may have been invoiced before the delivery
         } elseif ($anyDelivered) {
             $order->update(['status' => 'processing', 'delivered_at' => null]);
         } else {
