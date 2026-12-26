@@ -14,7 +14,12 @@ class PurchaseOrderController extends Controller
 {
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(PurchaseOrder::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $purchaseOrders = PurchaseOrder::with('supplier')
+            ->quick($quick)
             ->when($request->filled('search'), function ($q) use ($request) {
                 $s = $request->search;
                 $q->where(function ($w) use ($s) {
@@ -28,7 +33,11 @@ class PurchaseOrderController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('purchases.purchasesorders.index', compact('purchaseOrders'));
+        // Counts of the ready-made lists (all orders, not just this page)
+        $quickCounts = collect(PurchaseOrder::QUICK_QUERIES)
+            ->map(fn($meta, $key) => PurchaseOrder::query()->quick($key)->count());
+
+        return view('purchases.purchasesorders.index', compact('purchaseOrders', 'quick', 'quickCounts'));
     }
 
     /** ?supplier_id= starts the order for that supplier, in its currency. */

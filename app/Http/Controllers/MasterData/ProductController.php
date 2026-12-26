@@ -16,28 +16,34 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $stockSub = '(SELECT COALESCE(SUM(ws.quantity), 0) FROM warehouse_stocks ws WHERE ws.product_id = products.id)';
+        $quick = in_array($request->input('quick'), array_keys(Product::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
 
         $products = Product::query()
             ->with(['category', 'unit'])
             ->select('products.*')
-            ->selectRaw("$stockSub as stock")
+            ->selectRaw(Product::STOCK_SQL . ' as stock')
+            ->quick($quick)
             ->search($request->input('search'))
             ->when($request->filled('category_id'), fn($q) => $q->where('category_id', $request->input('category_id')))
             ->when($request->filled('unit_id'), fn($q) => $q->where('unit_id', $request->input('unit_id')))
             ->when($request->filled('type'), fn($q) => $q->where('type', $request->input('type')))
             ->when($request->input('status') === 'active', fn($q) => $q->where('is_active', true))
             ->when($request->input('status') === 'inactive', fn($q) => $q->where('is_active', false))
-            ->when($request->input('stock') === 'low', fn($q) => $q->where('track_stock', true)->where('reorder_level', '>', 0)
-                ->whereRaw("$stockSub > 0 AND $stockSub <= products.reorder_level"))
-            ->when($request->input('stock') === 'out', fn($q) => $q->where('track_stock', true)->whereRaw("$stockSub <= 0"))
+            ->when($request->input('stock') === 'low', fn($q) => $q->quick('low_stock'))
+            ->when($request->input('stock') === 'out', fn($q) => $q->quick('out_of_stock'))
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
 
         $categories = Category::orderBy('name')->get(['id', 'name', 'code', 'default_tax_rate']);
 
-        return view('masterdata.products.index', compact('products', 'categories'));
+        // Counts of the ready-made lists (all products, not just this page)
+        $quickCounts = collect(Product::QUICK_QUERIES)
+            ->map(fn($meta, $key) => Product::query()->quick($key)->count());
+
+        return view('masterdata.products.index', compact('products', 'categories', 'quick', 'quickCounts'));
     }
 
     public function create()

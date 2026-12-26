@@ -21,7 +21,11 @@ class SaleInvoiceController extends Controller
 
     public function index(Request $request)
     {
-        $query = SaleInvoice::with(['customer', 'salesOrder'])->orderByDesc('date')->orderByDesc('id');
+        $quick = in_array($request->input('quick'), array_keys(SaleInvoice::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
+        $query = SaleInvoice::with(['customer', 'salesOrder'])->quick($quick)->orderByDesc('date')->orderByDesc('id');
 
         if ($s = trim((string) $request->input('search'))) {
             $query->where(function ($q) use ($s) {
@@ -38,7 +42,7 @@ class SaleInvoiceController extends Controller
 
         if ($status = $request->input('status')) {
             if ($status === 'overdue') {
-                $query->whereIn('status', ['issued', 'partial'])->whereDate('due_date', '<', today());
+                $query->quick('overdue');
             } else {
                 $query->where('status', $status);
             }
@@ -54,7 +58,11 @@ class SaleInvoiceController extends Controller
         $saleInvoices = $query->paginate(15)->withQueryString();
         $customers = Customer::orderBy('name')->get();
 
-        return view('sales.salesinvoices.index', compact('saleInvoices', 'customers'));
+        // Counts of the ready-made lists (all invoices, not just this page)
+        $quickCounts = collect(SaleInvoice::QUICK_QUERIES)
+            ->map(fn($meta, $key) => SaleInvoice::query()->quick($key)->count());
+
+        return view('sales.salesinvoices.index', compact('saleInvoices', 'customers', 'quick', 'quickCounts'));
     }
 
     public function create(Request $request)

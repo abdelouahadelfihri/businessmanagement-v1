@@ -27,10 +27,21 @@
             <div class="alert alert-danger">{{ session('error') }}</div>
         @endif
 
+        {{-- Ready-made lists --}}
+        @include('partials.quick-queries', [
+            'route' => 'masterdata.products.index',
+            'queries' => \App\Models\MasterData\Product::QUICK_QUERIES,
+            'counts' => $quickCounts,
+            'current' => $quick,
+        ])
+
         {{-- Filter & search form --}}
         <div class="card shadow-sm mb-3">
             <div class="card-body">
                 <form method="GET" action="{{ route('masterdata.products.index') }}" class="row g-2 align-items-end">
+                    @if($quick)
+                        <input type="hidden" name="quick" value="{{ $quick }}">
+                    @endif
                     <div class="col-md-4 col-lg-3">
                         <label for="search" class="form-label mb-1">Search</label>
                         <input type="text" name="search" id="search" class="form-control"

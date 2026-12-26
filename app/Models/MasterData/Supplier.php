@@ -26,6 +26,13 @@ class Supplier extends Model
         'individual' => 'Individual',
     ];
 
+    /** Ready-made lists shown above the suppliers table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'unpaid' => ['label' => 'We owe money', 'icon' => 'bi-cash-coin', 'color' => 'warning text-dark'],
+        'overdue' => ['label' => 'Overdue invoices', 'icon' => 'bi-alarm', 'color' => 'danger'],
+        'no_orders' => ['label' => 'No orders yet', 'icon' => 'bi-cart-x', 'color' => 'secondary'],
+        'missing_details' => ['label' => 'Missing details', 'icon' => 'bi-clipboard-x', 'color' => 'secondary'],
+    ];
 
     public const PAYMENT_METHODS = PurchaseInvoice::PAYMENT_METHODS;
 
@@ -120,6 +127,27 @@ class Supplier extends Model
                 ->orWhere('city', 'like', $like)
                 ->orWhere('ice', 'like', $like);
         });
+    }
+
+    /** Keep only the suppliers of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        $unpaid = fn(Builder $q) => $q->where('status', 'validated')
+            ->whereRaw('total - amount_paid - amount_credited > 0');
+        $empty = fn(string $column) => fn(Builder $q) => $q->whereNull($column)->orWhere($column, '');
+
+        return match ($key) {
+            'unpaid' => $query->whereHas('invoices', $unpaid),
+            'overdue' => $query->whereHas('invoices', fn(Builder $q) => $unpaid($q)->whereDate('due_date', '<', today())),
+            'no_orders' => $query->whereDoesntHave('orders'),
+            // Same rules as missingDetails()
+            'missing_details' => $query->where(fn(Builder $q) => $q
+                ->where(fn(Builder $s) => $s->where('type', 'company')->where($empty('ice')))
+                ->orWhere($empty('address'))
+                ->orWhere(fn(Builder $s) => $s->where($empty('email'))->where($empty('phone'))->where($empty('mobile')))
+                ->orWhere(fn(Builder $s) => $s->where('payment_method', 'bank_transfer')->where($empty('rib')))),
+            default => $query,
+        };
     }
 
     /* ---------------- Helpers ---------------- */

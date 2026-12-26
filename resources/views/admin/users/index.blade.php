@@ -17,9 +17,20 @@
 
         @include('admin._nav')
 
+        {{-- Ready-made lists --}}
+        @include('partials.quick-queries', [
+            'route' => 'admin.users.index',
+            'queries' => \App\Models\User::QUICK_QUERIES,
+            'counts' => $quickCounts,
+            'current' => $quick,
+        ])
+
         <div class="card shadow-sm mb-3">
             <div class="card-body">
                 <form method="GET" action="{{ route('admin.users.index') }}" class="row g-2 align-items-end">
+                    @if($quick)
+                        <input type="hidden" name="quick" value="{{ $quick }}">
+                    @endif
                     <div class="col-md-5">
                         <label for="search" class="form-label mb-1">Search</label>
                         <input type="text" name="search" id="search" class="form-control" placeholder="Name, email or phone..."

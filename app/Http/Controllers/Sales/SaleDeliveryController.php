@@ -30,7 +30,11 @@ class SaleDeliveryController extends Controller
 
     public function index(Request $request)
     {
-        $query = SaleDelivery::with(['salesOrder.customer', 'warehouse'])->latest('id');
+        $quick = in_array($request->input('quick'), array_keys(SaleDelivery::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
+        $query = SaleDelivery::with(['salesOrder.customer', 'warehouse'])->quick($quick)->latest('id');
 
         if ($search = trim((string) $request->input('search'))) {
             $query->where(function ($q) use ($search) {
@@ -54,7 +58,11 @@ class SaleDeliveryController extends Controller
         $saleDeliveries = $query->paginate(15)->withQueryString();
         $warehouses = Warehouse::with('location')->orderBy('name')->get();
 
-        return view('sales.salesdeliveries.index', compact('saleDeliveries', 'warehouses'));
+        // Counts of the ready-made lists (all deliveries, not just this page)
+        $quickCounts = collect(SaleDelivery::QUICK_QUERIES)
+            ->map(fn($meta, $key) => SaleDelivery::query()->quick($key)->count());
+
+        return view('sales.salesdeliveries.index', compact('saleDeliveries', 'warehouses', 'quick', 'quickCounts'));
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Models\MasterData\StockMovement;
 use App\Models\MasterData\Supplier;
 use App\Models\MasterData\Warehouse;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -43,6 +44,14 @@ class PurchaseReturn extends Model
         'No refund',
     ];
 
+    /** Ready-made lists shown above the purchase returns table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'drafts' => ['label' => 'Drafts to validate', 'icon' => 'bi-pencil', 'color' => 'warning text-dark'],
+        'returned_this_month' => ['label' => 'Returned this month', 'icon' => 'bi-calendar-month', 'color' => 'primary'],
+        'defective' => ['label' => 'Defective or damaged', 'icon' => 'bi-exclamation-triangle', 'color' => 'danger'],
+        'no_credit_note' => ['label' => 'No credit note yet', 'icon' => 'bi-receipt', 'color' => 'secondary'],
+    ];
+
     protected $fillable = [
         'purchase_receipt_id', 'purchase_invoice_id', 'supplier_id', 'return_number', 'reference', 'date',
         'warehouse_id', 'currency', 'reason_type', 'reason', 'refund_method',
@@ -69,6 +78,25 @@ class PurchaseReturn extends Model
             'Reference' => $this->reference,
             'Date' => $this->date?->format('d/m/Y'),
         ];
+    }
+
+    /** Keep only the returns of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        return match ($key) {
+            'drafts' => $query->where('status', 'draft'),
+            'returned_this_month' => $query->where('status', 'validated')
+                ->whereDate('date', '>=', today()->startOfMonth())
+                ->whereDate('date', '<=', today()->endOfMonth()),
+            'defective' => $query->where('status', '!=', 'cancelled')
+                ->whereIn('reason_type', ['defective', 'damaged_in_transit']),
+            // Replacements and returns without refund never get a credit note
+            'no_credit_note' => $query->where('status', 'validated')
+                ->where(fn(Builder $q) => $q->whereNull('refund_method')
+                    ->orWhereNotIn('refund_method', ['Replacement', 'No refund']))
+                ->whereDoesntHave('creditNotes', fn(Builder $q) => $q->where('status', '!=', 'cancelled')),
+            default => $query,
+        };
     }
 
     public function supplier()

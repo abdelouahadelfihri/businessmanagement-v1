@@ -20,7 +20,12 @@ class PurchaseQuotationController extends Controller
 {
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(PurchaseQuotation::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $query = PurchaseQuotation::with(['purchaseRequest', 'order', 'offers.supplier'])
+            ->quick($quick)
             ->orderByDesc('date')->orderByDesc('id');
 
         if ($s = trim((string) $request->input('search'))) {
@@ -43,6 +48,10 @@ class PurchaseQuotationController extends Controller
 
         return view('purchases.purchasesquotations.index', [
             'quotations' => $query->paginate(15)->withQueryString(),
+            'quick' => $quick,
+            // Counts of the ready-made lists (all quotations, not just this page)
+            'quickCounts' => collect(PurchaseQuotation::QUICK_QUERIES)
+                ->map(fn($meta, $key) => PurchaseQuotation::query()->quick($key)->count()),
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name', 'phone', 'mobile', 'email', 'city']),
         ]);
     }

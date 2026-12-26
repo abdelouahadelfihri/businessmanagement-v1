@@ -2,6 +2,7 @@
 
 namespace App\Models\Sales;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\MasterData\Warehouse;
@@ -23,6 +24,14 @@ class SaleDelivery extends Model
         'draft' => 'secondary',
         'validated' => 'success',
         'cancelled' => 'danger',
+    ];
+
+    /** Ready-made lists shown above the sales deliveries table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'drafts' => ['label' => 'Drafts to validate', 'icon' => 'bi-pencil', 'color' => 'warning text-dark'],
+        'late_drafts' => ['label' => 'Late drafts', 'icon' => 'bi-alarm', 'color' => 'danger'],
+        'delivered_this_month' => ['label' => 'Delivered this month', 'icon' => 'bi-check2-circle', 'color' => 'success'],
+        'no_tracking' => ['label' => 'No tracking number', 'icon' => 'bi-upc-scan', 'color' => 'secondary'],
     ];
 
     protected $fillable = [
@@ -58,6 +67,21 @@ class SaleDelivery extends Model
     ];
 
     // Sales order
+    /** Keep only the deliveries of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        return match ($key) {
+            'drafts' => $query->where('status', 'draft'),
+            'late_drafts' => $query->where('status', 'draft')->whereDate('date', '<', today()),
+            'delivered_this_month' => $query->where('status', 'validated')
+                ->whereDate('date', '>=', today()->startOfMonth())
+                ->whereDate('date', '<=', today()->endOfMonth()),
+            'no_tracking' => $query->where('status', '!=', 'cancelled')
+                ->where(fn(Builder $q) => $q->whereNull('tracking_number')->orWhere('tracking_number', '')),
+            default => $query,
+        };
+    }
+
     public function salesOrder()
     {
         return $this->belongsTo(SaleOrder::class, 'sales_order_id');

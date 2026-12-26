@@ -6,6 +6,7 @@ use App\Models\MasterData\StockMovement;
 use App\Models\MasterData\Supplier;
 use App\Models\MasterData\Warehouse;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -31,6 +32,15 @@ class PurchaseInvoice extends Model
         'cheque'        => 'Cheque',
         'card'          => 'Card',
         'other'         => 'Other',
+    ];
+
+    /** Ready-made lists shown above the purchase invoices table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'drafts' => ['label' => 'Drafts to validate', 'icon' => 'bi-pencil', 'color' => 'secondary'],
+        'to_pay' => ['label' => 'To pay', 'icon' => 'bi-cash-coin', 'color' => 'warning text-dark'],
+        'overdue' => ['label' => 'Overdue', 'icon' => 'bi-alarm', 'color' => 'danger'],
+        'due_soon' => ['label' => 'Due within 7 days', 'icon' => 'bi-calendar-week', 'color' => 'primary'],
+        'paid_this_month' => ['label' => 'Paid this month', 'icon' => 'bi-check2-circle', 'color' => 'success'],
     ];
 
     protected $fillable = [
@@ -137,7 +147,26 @@ class PurchaseInvoice extends Model
         return $this->status === 'validated'
             && $this->payment_status !== 'paid'
             && $this->due_date
-            && $this->due_date->isPast();
+            && $this->due_date->lt(today());
+    }
+
+    /** Keep only the invoices of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        $toPay = fn(Builder $q) => $q->where('status', 'validated')->where('payment_status', '!=', 'paid');
+
+        return match ($key) {
+            'drafts' => $query->where('status', 'draft'),
+            'to_pay' => $toPay($query),
+            'overdue' => $toPay($query)->whereDate('due_date', '<', today()),
+            'due_soon' => $toPay($query)
+                ->whereDate('due_date', '>=', today())
+                ->whereDate('due_date', '<=', today()->addDays(7)),
+            'paid_this_month' => $query->where('status', 'validated')->where('payment_status', 'paid')
+                ->whereDate('paid_at', '>=', today()->startOfMonth())
+                ->whereDate('paid_at', '<=', today()->endOfMonth()),
+            default => $query,
+        };
     }
 
     public function purchaseOrder()

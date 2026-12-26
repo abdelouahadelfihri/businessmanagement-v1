@@ -19,7 +19,12 @@ class PurchaseCreditNoteController extends Controller
 {
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(PurchaseCreditNote::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $query = PurchaseCreditNote::with(['supplier', 'purchaseReturn', 'invoice'])
+            ->quick($quick)
             ->orderByDesc('date')->orderByDesc('id');
 
         if ($s = trim((string) $request->input('search'))) {
@@ -39,7 +44,7 @@ class PurchaseCreditNoteController extends Controller
         }
 
         if ($request->boolean('unused')) {
-            $query->where('status', 'validated')->whereRaw('total - amount_applied - amount_refunded > 0');
+            $query->quick('to_use');
         }
         if ($request->filled('date_from')) {
             $query->whereDate('date', '>=', $request->date_from);
@@ -51,7 +56,11 @@ class PurchaseCreditNoteController extends Controller
         $creditNotes = $query->paginate(15)->withQueryString();
         $suppliers = Supplier::orderBy('name')->get(['id', 'name', 'phone', 'mobile', 'email', 'city']);
 
-        return view('purchases.purchasescreditnotes.index', compact('creditNotes', 'suppliers'));
+        // Counts of the ready-made lists (all credit notes, not just this page)
+        $quickCounts = collect(PurchaseCreditNote::QUICK_QUERIES)
+            ->map(fn($meta, $key) => PurchaseCreditNote::query()->quick($key)->count());
+
+        return view('purchases.purchasescreditnotes.index', compact('creditNotes', 'suppliers', 'quick', 'quickCounts'));
     }
 
     /** Step 1: pick a return, an invoice or a supplier. Step 2: the form, prefilled from that choice. */

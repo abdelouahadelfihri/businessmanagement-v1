@@ -15,6 +15,14 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
+    /** Ready-made lists shown above the users table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'no_role' => ['label' => 'Without a role', 'icon' => 'bi-shield-x', 'color' => 'warning text-dark'],
+        'never_signed_in' => ['label' => 'Never signed in', 'icon' => 'bi-person-dash', 'color' => 'secondary'],
+        'not_seen' => ['label' => 'Not seen for 30 days', 'icon' => 'bi-clock-history', 'color' => 'secondary'],
+        'inactive' => ['label' => 'Deactivated', 'icon' => 'bi-person-slash', 'color' => 'danger'],
+    ];
+
     protected $fillable = [
         'role_id',
         'name',
@@ -100,6 +108,18 @@ class User extends Authenticatable
                 ->orWhere('email', 'like', "%{$term}%")
                 ->orWhere('phone', 'like', "%{$term}%");
         });
+    }
+
+    /** Keep only the users of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        return match ($key) {
+            'no_role' => $query->whereNull('role_id'),
+            'never_signed_in' => $query->whereNull('last_login_at'),
+            'not_seen' => $query->where('is_active', true)->where('last_login_at', '<', now()->subDays(30)),
+            'inactive' => $query->where('is_active', false),
+            default => $query,
+        };
     }
 
     public function sendPasswordResetNotification($token): void

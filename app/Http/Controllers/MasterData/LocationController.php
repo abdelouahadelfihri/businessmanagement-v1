@@ -13,8 +13,13 @@ class LocationController extends Controller
 {
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(Location::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $locations = Location::query()
             ->withCount('warehouses')
+            ->quick($quick)
             ->search($request->input('search'))
             ->when($request->filled('type'), fn($q) => $q->where('type', $request->input('type')))
             ->when($request->filled('city'), fn($q) => $q->where('city', $request->input('city')))
@@ -26,7 +31,11 @@ class LocationController extends Controller
 
         $cities = Location::whereNotNull('city')->distinct()->orderBy('city')->pluck('city');
 
-        return view('masterdata.locations.index', compact('locations', 'cities'));
+        // Counts of the ready-made lists (all locations, not just this page)
+        $quickCounts = collect(Location::QUICK_QUERIES)
+            ->map(fn($meta, $key) => Location::query()->quick($key)->count());
+
+        return view('masterdata.locations.index', compact('locations', 'cities', 'quick', 'quickCounts'));
     }
 
     public function create()

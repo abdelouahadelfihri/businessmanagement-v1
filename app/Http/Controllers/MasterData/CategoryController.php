@@ -13,9 +13,14 @@ class CategoryController extends Controller
 {
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(Category::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $categories = Category::query()
             ->with('parent')
             ->withCount(['products', 'children'])
+            ->quick($quick)
             ->search($request->input('search'))
             ->when($request->input('level') === 'root', fn($q) => $q->whereNull('parent_id'))
             ->when($request->filled('parent_id'), fn($q) => $q->where('parent_id', $request->input('parent_id')))
@@ -27,7 +32,11 @@ class CategoryController extends Controller
 
         $parents = Category::whereHas('children')->ordered()->get(['id', 'name', 'code', 'default_tax_rate']);
 
-        return view('masterdata.categories.index', compact('categories', 'parents'));
+        // Counts of the ready-made lists (all categories, not just this page)
+        $quickCounts = collect(Category::QUICK_QUERIES)
+            ->map(fn($meta, $key) => Category::query()->quick($key)->count());
+
+        return view('masterdata.categories.index', compact('categories', 'parents', 'quick', 'quickCounts'));
     }
 
     public function create(Request $request)

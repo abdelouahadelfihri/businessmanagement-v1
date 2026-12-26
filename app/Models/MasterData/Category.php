@@ -22,6 +22,14 @@ class Category extends Model
         'bi-gift', 'bi-gem', 'bi-watch', 'bi-headphones', 'bi-controller', 'bi-person', 'bi-gear',
     ];
 
+    /** Ready-made lists shown above the categories table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'top_level' => ['label' => 'Top level', 'icon' => 'bi-diagram-3', 'color' => 'primary'],
+        'with_children' => ['label' => 'With sub-categories', 'icon' => 'bi-diagram-2', 'color' => 'primary'],
+        'no_products' => ['label' => 'Without products', 'icon' => 'bi-inbox', 'color' => 'secondary'],
+        'no_vat' => ['label' => 'No default VAT', 'icon' => 'bi-percent', 'color' => 'secondary'],
+    ];
+
     protected $fillable = [
         'code', 'parent_id', 'name', 'description',
         'color', 'icon', 'default_tax_rate', 'sort_order', 'is_active',
@@ -85,6 +93,18 @@ class Category extends Model
                 ->orWhere('code', 'like', $like)
                 ->orWhere('description', 'like', $like);
         });
+    }
+
+    /** Keep only the categories of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        return match ($key) {
+            'top_level' => $query->whereNull('parent_id'),
+            'with_children' => $query->whereHas('children'),
+            'no_products' => $query->whereDoesntHave('products'),
+            'no_vat' => $query->whereNull('default_tax_rate'),
+            default => $query,
+        };
     }
 
     /* ---------------- Helpers ---------------- */

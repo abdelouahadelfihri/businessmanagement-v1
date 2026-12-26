@@ -37,9 +37,20 @@
             </div>
         @endif
 
+        {{-- Ready-made lists --}}
+        @include('partials.quick-queries', [
+            'route' => 'masterdata.stocksmovements.index',
+            'queries' => \App\Models\MasterData\StockMovement::QUICK_QUERIES,
+            'counts' => $quickCounts,
+            'current' => $quick,
+        ])
+
         <div class="card shadow-sm mb-3">
             <div class="card-body">
                 <form method="GET" action="{{ route('masterdata.stocksmovements.index') }}" class="row g-2 align-items-end">
+                    @if($quick)
+                        <input type="hidden" name="quick" value="{{ $quick }}">
+                    @endif
                     <div class="col-md-4">
                         <label for="search" class="form-label mb-1">Search</label>
                         <input type="text" name="search" id="search" class="form-control" placeholder="Product, document n°, reason..." value="{{ request('search') }}">

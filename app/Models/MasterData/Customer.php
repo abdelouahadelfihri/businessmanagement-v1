@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class Customer extends Model
 {
@@ -23,6 +24,14 @@ class Customer extends Model
         'individual' => 'Individual',
     ];
 
+    /** Ready-made lists shown above the customers table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'unpaid' => ['label' => 'Owes money', 'icon' => 'bi-cash-coin', 'color' => 'warning text-dark'],
+        'overdue' => ['label' => 'Overdue invoices', 'icon' => 'bi-alarm', 'color' => 'danger'],
+        'over_limit' => ['label' => 'Over credit limit', 'icon' => 'bi-exclamation-triangle', 'color' => 'danger'],
+        'no_orders' => ['label' => 'No orders yet', 'icon' => 'bi-cart-x', 'color' => 'secondary'],
+        'missing_details' => ['label' => 'Missing details', 'icon' => 'bi-clipboard-x', 'color' => 'secondary'],
+    ];
 
     protected $fillable = [
         'code', 'type', 'name',
@@ -103,6 +112,32 @@ class Customer extends Model
                 ->orWhere('city', 'like', $like)
                 ->orWhere('ice', 'like', $like);
         });
+    }
+
+    /** Keep only the customers of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        $unpaid = fn($q) => $q->whereIn('status', ['issued', 'partial'])->where('balance_due', '>', 0);
+        $empty = fn(string $column) => fn(Builder $q) => $q->whereNull($column)->orWhere($column, '');
+
+        return match ($key) {
+            'unpaid' => $query->whereHas('invoices', $unpaid),
+            'overdue' => $query->whereHas('invoices', fn($q) => $unpaid($q)->whereDate('due_date', '<', today())),
+            // A limit of 0 means no limit
+            'over_limit' => $query->where('credit_limit', '>', 0)->where(
+                fn($q) => $unpaid($q->from('sales_invoices')->selectRaw('COALESCE(SUM(balance_due), 0)')
+                    ->whereColumn('customer_id', 'customers.id')),
+                '>',
+                DB::raw('customers.credit_limit')
+            ),
+            'no_orders' => $query->whereDoesntHave('orders'),
+            // Same rules as missingDetails()
+            'missing_details' => $query->where(fn(Builder $q) => $q
+                ->where(fn(Builder $c) => $c->where('type', 'company')->where($empty('ice')))
+                ->orWhere($empty('address'))
+                ->orWhere(fn(Builder $c) => $c->where($empty('email'))->where($empty('phone'))->where($empty('mobile')))),
+            default => $query,
+        };
     }
 
     /* ---------------- Helpers ---------------- */

@@ -3,6 +3,7 @@
 namespace App\Models\Purchases;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /** Request for prices sent to several suppliers, then turned into one purchase order. */
@@ -22,6 +23,13 @@ class PurchaseQuotation extends Model
         'cancelled' => 'danger',
     ];
 
+    /** Ready-made lists shown above the supplier quotations table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'drafts' => ['label' => 'Drafts to send', 'icon' => 'bi-pencil', 'color' => 'secondary'],
+        'waiting' => ['label' => 'Waiting for prices', 'icon' => 'bi-hourglass-split', 'color' => 'primary'],
+        'late' => ['label' => 'Deadline passed', 'icon' => 'bi-alarm', 'color' => 'danger'],
+        'to_choose' => ['label' => 'Ready to choose', 'icon' => 'bi-check2-square', 'color' => 'success'],
+    ];
 
     protected $fillable = [
         'quotation_number', 'purchase_request_id', 'purchase_order_id', 'date', 'response_deadline', 'expected_date',
@@ -35,6 +43,27 @@ class PurchaseQuotation extends Model
         'sent_at' => 'datetime',
         'cancelled_at' => 'datetime',
     ];
+
+    /** Keep only the quotations of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        $unanswered = fn(Builder $q) => $q->where('status', 'waiting');
+
+        return match ($key) {
+            'drafts' => $query->where('status', 'draft'),
+            'waiting' => $query->where('status', 'sent')->whereHas('offers', $unanswered),
+            'late' => $query->where('status', 'sent')->whereHas('offers', $unanswered)
+                ->whereDate('response_deadline', '<', today()),
+            // Every supplier answered and at least one gave prices; open means the same as isOpen()
+            'to_choose' => $query
+                ->where(fn(Builder $q) => $q->where('status', 'sent')
+                    ->orWhere(fn(Builder $o) => $o->where('status', 'ordered')
+                        ->whereDoesntHave('order', fn(Builder $p) => $p->where('status', '!=', PurchaseOrder::STATUS_CANCELLED))))
+                ->whereDoesntHave('offers', $unanswered)
+                ->whereHas('offers', fn(Builder $q) => $q->whereIn('status', ['received', 'selected'])),
+            default => $query,
+        };
+    }
 
     public function purchaseRequest()
     {

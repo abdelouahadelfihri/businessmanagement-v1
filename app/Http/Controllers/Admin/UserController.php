@@ -16,8 +16,13 @@ class UserController extends Controller
 {
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(User::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $users = User::query()
             ->with('role')
+            ->quick($quick)
             ->search($request->input('search'))
             ->when($request->filled('role'), function ($q) use ($request) {
                 $request->input('role') === 'none'
@@ -32,7 +37,11 @@ class UserController extends Controller
 
         $roles = Role::orderBy('name')->get();
 
-        return view('admin.users.index', compact('users', 'roles'));
+        // Counts of the ready-made lists (all users, not just this page)
+        $quickCounts = collect(User::QUICK_QUERIES)
+            ->map(fn ($meta, $key) => User::query()->quick($key)->count());
+
+        return view('admin.users.index', compact('users', 'roles', 'quick', 'quickCounts'));
     }
 
     public function create(Request $request)

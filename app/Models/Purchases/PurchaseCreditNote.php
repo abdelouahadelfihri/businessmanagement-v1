@@ -4,6 +4,7 @@ namespace App\Models\Purchases;
 
 use App\Models\MasterData\Supplier;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -32,6 +33,13 @@ class PurchaseCreditNote extends Model
         'other' => 'Other',
     ];
 
+    /** Ready-made lists shown above the supplier credit notes table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'drafts' => ['label' => 'Drafts to validate', 'icon' => 'bi-pencil', 'color' => 'secondary'],
+        'to_use' => ['label' => 'Credit still to use', 'icon' => 'bi-cash-coin', 'color' => 'warning text-dark'],
+        'used' => ['label' => 'Fully used', 'icon' => 'bi-check2-circle', 'color' => 'success'],
+        'refunded_this_month' => ['label' => 'Refunded this month', 'icon' => 'bi-arrow-counterclockwise', 'color' => 'primary'],
+    ];
 
     protected $fillable = [
         'credit_note_number', 'supplier_credit_number', 'supplier_id', 'purchase_return_id', 'purchase_invoice_id',
@@ -52,6 +60,21 @@ class PurchaseCreditNote extends Model
         'amount_applied' => 'decimal:2',
         'amount_refunded' => 'decimal:2',
     ];
+
+    /** Keep only the credit notes of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        return match ($key) {
+            'drafts' => $query->where('status', 'draft'),
+            // Same rules as the remaining amount
+            'to_use' => $query->where('status', 'validated')->whereRaw('total - amount_applied - amount_refunded > 0'),
+            'used' => $query->where('status', 'validated')->whereRaw('total - amount_applied - amount_refunded <= 0'),
+            'refunded_this_month' => $query->where('status', 'validated')->where('amount_refunded', '>', 0)
+                ->whereDate('refunded_at', '>=', today()->startOfMonth())
+                ->whereDate('refunded_at', '<=', today()->endOfMonth()),
+            default => $query,
+        };
+    }
 
     public function supplier()
     {

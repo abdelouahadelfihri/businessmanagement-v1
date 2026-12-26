@@ -20,7 +20,11 @@ class PurchaseRequestController extends Controller
 
     public function index(Request $request)
     {
-        $query = PurchaseRequest::with(['supplier:id,name', 'requestedBy:id,name']);
+        $quick = in_array($request->input('quick'), array_keys(PurchaseRequest::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
+        $query = PurchaseRequest::with(['supplier:id,name', 'requestedBy:id,name'])->quick($quick);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -40,7 +44,11 @@ class PurchaseRequestController extends Controller
         // CHANGED: withQueryString() keeps the filters when clicking page 2, 3...
         $purchaseRequests = $query->latest('date')->paginate(15)->withQueryString();
 
-        return view('purchases.purchasesrequests.index', compact('purchaseRequests'));
+        // Counts of the ready-made lists (all requests, not just this page)
+        $quickCounts = collect(PurchaseRequest::QUICK_QUERIES)
+            ->map(fn($meta, $key) => PurchaseRequest::query()->quick($key)->count());
+
+        return view('purchases.purchasesrequests.index', compact('purchaseRequests', 'quick', 'quickCounts'));
     }
 
     public function create()

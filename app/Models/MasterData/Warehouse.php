@@ -35,6 +35,14 @@ class Warehouse extends Model
         'sale_returns' => ['warehouse_id'],
     ];
 
+    /** Ready-made lists shown above the warehouses table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'with_stock' => ['label' => 'With stock', 'icon' => 'bi-box-seam', 'color' => 'success'],
+        'empty' => ['label' => 'Empty', 'icon' => 'bi-inbox', 'color' => 'secondary'],
+        'refrigerated' => ['label' => 'Refrigerated', 'icon' => 'bi-snow', 'color' => 'info text-dark'],
+        'no_location' => ['label' => 'No location', 'icon' => 'bi-geo-alt', 'color' => 'secondary'],
+    ];
+
     protected $fillable = [
         'code', 'name', 'type', 'is_default', 'location_id',
         'manager_name', 'phone', 'email', 'address', 'capacity_m2',
@@ -100,6 +108,20 @@ class Warehouse extends Model
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderByDesc('is_default')->orderBy('name');
+    }
+
+    /** Keep only the warehouses of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        $inStock = fn(Builder $q) => $q->where('quantity', '>', 0);
+
+        return match ($key) {
+            'with_stock' => $query->whereHas('stocks', $inStock),
+            'empty' => $query->whereDoesntHave('stocks', $inStock),
+            'refrigerated' => $query->where('is_refrigerated', true),
+            'no_location' => $query->whereNull('location_id'),
+            default => $query,
+        };
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder

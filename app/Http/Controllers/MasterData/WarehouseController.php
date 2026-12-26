@@ -14,10 +14,15 @@ class WarehouseController extends Controller
 {
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(Warehouse::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $warehouses = Warehouse::query()
             ->with('location')
             ->withCount(['stocks as products_count' => fn($q) => $q->where('quantity', '>', 0)])
             ->withSum('stocks as total_quantity', 'quantity')
+            ->quick($quick)
             ->search($request->input('search'))
             ->when($request->filled('type'), fn($q) => $q->where('type', $request->input('type')))
             ->when($request->filled('location_id'), fn($q) => $q->where('location_id', $request->input('location_id')))
@@ -37,7 +42,11 @@ class WarehouseController extends Controller
 
         $locations = Location::orderBy('name')->get(['location_id', 'name', 'code', 'type', 'city']);
 
-        return view('masterdata.warehouses.index', compact('warehouses', 'values', 'locations'));
+        // Counts of the ready-made lists (all warehouses, not just this page)
+        $quickCounts = collect(Warehouse::QUICK_QUERIES)
+            ->map(fn($meta, $key) => Warehouse::query()->quick($key)->count());
+
+        return view('masterdata.warehouses.index', compact('warehouses', 'values', 'locations', 'quick', 'quickCounts'));
     }
 
     public function create()

@@ -33,7 +33,12 @@ class SaleReturnController extends Controller
 
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(SaleReturn::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $query = SaleReturn::with(['customer', 'salesOrder', 'warehouse'])
+            ->quick($quick)
             ->orderByDesc('date')->orderByDesc('id');
 
         if ($s = trim((string) $request->input('search'))) {
@@ -62,7 +67,11 @@ class SaleReturnController extends Controller
         $warehouses = Warehouse::with('location')->orderBy('name')->get();
         $customers = Customer::orderBy('name')->get();
 
-        return view('sales.salesreturns.index', compact('saleReturns', 'warehouses', 'customers'));
+        // Counts of the ready-made lists (all returns, not just this page)
+        $quickCounts = collect(SaleReturn::QUICK_QUERIES)
+            ->map(fn($meta, $key) => SaleReturn::query()->quick($key)->count());
+
+        return view('sales.salesreturns.index', compact('saleReturns', 'warehouses', 'customers', 'quick', 'quickCounts'));
     }
 
     public function create(Request $request)

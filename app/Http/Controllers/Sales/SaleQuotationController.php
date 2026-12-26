@@ -16,7 +16,12 @@ class SaleQuotationController extends Controller
 {
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(SaleQuotation::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $saleQuotations = SaleQuotation::with('customer')
+            ->quick($quick)
             ->when($request->filled('search'), function ($q) use ($request) {
                 $term = '%' . $request->search . '%';
                 $q->where(function ($q) use ($term) {
@@ -31,7 +36,11 @@ class SaleQuotationController extends Controller
             ->paginate(15)
             ->appends($request->query());
 
-        return view('sales.salesquotations.index', compact('saleQuotations'));
+        // Counts of the ready-made lists (all quotations, not just this page)
+        $quickCounts = collect(SaleQuotation::QUICK_QUERIES)
+            ->map(fn($meta, $key) => SaleQuotation::query()->quick($key)->count());
+
+        return view('sales.salesquotations.index', compact('saleQuotations', 'quick', 'quickCounts'));
     }
 
     public function create(Request $request)

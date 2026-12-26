@@ -17,8 +17,13 @@ class SupplierController extends Controller
 
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(Supplier::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $suppliers = Supplier::query()
             ->with('primaryContact')
+            ->quick($quick)
             ->search($request->input('search'))
             ->when($request->filled('type'), fn($q) => $q->where('type', $request->input('type')))
             ->when($request->input('status') === 'active', fn($q) => $q->where('is_active', true))
@@ -32,7 +37,11 @@ class SupplierController extends Controller
 
         $cities = Supplier::whereNotNull('city')->distinct()->orderBy('city')->pluck('city');
 
-        return view('masterdata.suppliers.index', compact('suppliers', 'cities'));
+        // Counts of the ready-made lists (all suppliers, not just this page)
+        $quickCounts = collect(Supplier::QUICK_QUERIES)
+            ->map(fn($meta, $key) => Supplier::query()->quick($key)->count());
+
+        return view('masterdata.suppliers.index', compact('suppliers', 'cities', 'quick', 'quickCounts'));
     }
 
     public function create()

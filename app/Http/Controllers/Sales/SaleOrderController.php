@@ -22,7 +22,11 @@ class SaleOrderController extends Controller
 
     public function index(Request $request)
     {
-        $query = SaleOrder::with('customer')->latest('id');
+        $quick = in_array($request->input('quick'), array_keys(SaleOrder::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
+        $query = SaleOrder::with('customer')->quick($quick)->latest('id');
 
         if ($search = trim((string) $request->input('search'))) {
             $query->where(function ($q) use ($search) {
@@ -38,7 +42,11 @@ class SaleOrderController extends Controller
 
         $saleOrders = $query->paginate(15)->withQueryString();
 
-        return view('sales.salesorders.index', compact('saleOrders'));
+        // Counts of the ready-made lists (all orders, not just this page)
+        $quickCounts = collect(SaleOrder::QUICK_QUERIES)
+            ->map(fn($meta, $key) => SaleOrder::query()->quick($key)->count());
+
+        return view('sales.salesorders.index', compact('saleOrders', 'quick', 'quickCounts'));
     }
 
     public function create()

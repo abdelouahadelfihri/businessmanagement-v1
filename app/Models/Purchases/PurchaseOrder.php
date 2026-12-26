@@ -2,6 +2,7 @@
 
 namespace App\Models\Purchases;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -19,6 +20,14 @@ class PurchaseOrder extends Model
     public const STATUS_RECEIVED = 'received';
     public const STATUS_CLOSED = 'closed';
     public const STATUS_CANCELLED = 'cancelled';
+
+    /** Ready-made lists shown above the purchase orders table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'to_approve' => ['label' => 'Waiting for approval', 'icon' => 'bi-hourglass-split', 'color' => 'warning text-dark'],
+        'to_send' => ['label' => 'Approved, to send', 'icon' => 'bi-send', 'color' => 'success'],
+        'to_receive' => ['label' => 'To receive', 'icon' => 'bi-truck', 'color' => 'primary'],
+        'late' => ['label' => 'Late deliveries', 'icon' => 'bi-alarm', 'color' => 'danger'],
+    ];
 
     protected $fillable = [
         'po_number',
@@ -101,6 +110,29 @@ class PurchaseOrder extends Model
             'Date' => $this->order_date?->format('d/m/Y'),
             'Total' => number_format((float) $this->total_amount, 2, '.', ' ') . ' ' . $this->currency,
         ];
+    }
+
+    /** Keep only the orders of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        // At least one line is not fully received on validated receipts (same rules as a new receipt)
+        $toReceive = fn(Builder $q) => $q
+            ->whereIn('status', [self::STATUS_APPROVED, self::STATUS_SENT, self::STATUS_PARTIALLY_RECEIVED])
+            ->whereHas('items', fn(Builder $l) => $l->whereRaw(
+                'purchase_order_lines.quantity > (SELECT COALESCE(SUM(rl.received_quantity), 0)
+                    FROM purchase_receipt_lines rl
+                    JOIN purchase_receipts r ON r.id = rl.purchase_receipt_id
+                    WHERE rl.purchase_order_line_id = purchase_order_lines.id AND r.status = ?)',
+                ['validated']
+            ));
+
+        return match ($key) {
+            'to_approve' => $query->where('status', self::STATUS_PENDING_APPROVAL),
+            'to_send' => $query->where('status', self::STATUS_APPROVED),
+            'to_receive' => $toReceive($query),
+            'late' => $toReceive($query)->whereDate('expected_delivery_date', '<', today()),
+            default => $query,
+        };
     }
 
     // Relationships

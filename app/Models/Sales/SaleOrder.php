@@ -2,6 +2,7 @@
 
 namespace App\Models\Sales;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,6 +28,14 @@ class SaleOrder extends Model
         'delivered' => 'success',
         'invoiced' => 'dark',
         'cancelled' => 'danger',
+    ];
+
+    /** Ready-made lists shown above the sales orders table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'drafts' => ['label' => 'Drafts to confirm', 'icon' => 'bi-pencil', 'color' => 'secondary'],
+        'to_deliver' => ['label' => 'To deliver', 'icon' => 'bi-truck', 'color' => 'primary'],
+        'late' => ['label' => 'Late deliveries', 'icon' => 'bi-alarm', 'color' => 'danger'],
+        'to_invoice' => ['label' => 'Delivered, to invoice', 'icon' => 'bi-receipt', 'color' => 'warning text-dark'],
     ];
 
     protected $fillable = [
@@ -96,6 +105,30 @@ class SaleOrder extends Model
     public function createdBy()
     {
         return $this->belongsTo(\App\Models\User::class, 'created_by');
+    }
+
+    /* ---------------- Scopes ---------------- */
+
+    /** Keep only the orders of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        return match ($key) {
+            'drafts' => $query->where('status', 'draft'),
+            'to_deliver' => $query->whereIn('status', ['confirmed', 'processing']),
+            // Same rules as is_late
+            'late' => $query->whereIn('status', ['confirmed', 'processing'])
+                ->whereDate('expected_delivery_date', '<', today()),
+            // At least one line is not fully on an invoice yet (invoices keep 2 decimals of the quantity)
+            'to_invoice' => $query->where('status', 'delivered')
+                ->whereHas('items', fn(Builder $q) => $q->whereRaw(
+                    'sales_order_lines.quantity > 0.005 + (SELECT COALESCE(SUM(il.quantity), 0)
+                        FROM sales_invoice_lines il
+                        JOIN sales_invoices i ON i.id = il.sales_invoice_id
+                        WHERE il.order_line_id = sales_order_lines.id AND i.status <> ?)',
+                    ['cancelled']
+                )),
+            default => $query,
+        };
     }
 
     /* ---------------- Accessors ---------------- */

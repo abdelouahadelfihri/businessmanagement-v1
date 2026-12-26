@@ -2,6 +2,7 @@
 
 namespace App\Models\Purchases;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Purchases\PurchaseRequestLine;
@@ -14,6 +15,14 @@ class PurchaseRequest extends Model
 
     // Optional: if table name matches 'purchase_requests', Laravel auto-detects it
     protected $table = 'purchase_requests';
+
+    /** Ready-made lists shown above the purchase requests table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'to_approve' => ['label' => 'Waiting for approval', 'icon' => 'bi-hourglass-split', 'color' => 'warning text-dark'],
+        'urgent' => ['label' => 'Urgent or high priority', 'icon' => 'bi-lightning', 'color' => 'danger'],
+        'late' => ['label' => 'Needed date passed', 'icon' => 'bi-alarm', 'color' => 'danger'],
+        'to_order' => ['label' => 'Approved, not ordered yet', 'icon' => 'bi-cart-plus', 'color' => 'success'],
+    ];
 
     protected $fillable = [
         'supplier_id',
@@ -39,6 +48,29 @@ class PurchaseRequest extends Model
         'approved_at' => 'datetime',
         'total_amount' => 'decimal:2',
     ];
+
+    /** Keep only the requests of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        // Approved, without a purchase order (deleted and cancelled orders do not count)
+        $toOrder = fn(Builder $q) => $q->where('status', 'approved')
+            ->whereDoesntHave('orders', fn(Builder $o) => $o->where('status', '!=', PurchaseOrder::STATUS_CANCELLED));
+        // Something still has to be done with it
+        $open = fn(Builder $q) => $q->whereIn('status', ['draft', 'pending'])->orWhere($toOrder);
+
+        return match ($key) {
+            'to_approve' => $query->where('status', 'pending'),
+            'urgent' => $query->whereIn('priority', ['high', 'urgent'])->where($open),
+            'late' => $query->whereDate('expected_date', '<', today())->where($open),
+            'to_order' => $query->where($toOrder),
+            default => $query,
+        };
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(PurchaseOrder::class, 'request_id');
+    }
 
     public function supplier()
     {

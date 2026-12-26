@@ -27,10 +27,21 @@
             <div class="alert alert-danger">{{ session('error') }}</div>
         @endif
 
+        {{-- Ready-made lists --}}
+        @include('partials.quick-queries', [
+            'route' => 'masterdata.warehouses.index',
+            'queries' => $W::QUICK_QUERIES,
+            'counts' => $quickCounts,
+            'current' => $quick,
+        ])
+
         {{-- Filter & search form --}}
         <div class="card shadow-sm mb-3">
             <div class="card-body">
                 <form method="GET" action="{{ route('masterdata.warehouses.index') }}" class="row g-2 align-items-end">
+                    @if($quick)
+                        <input type="hidden" name="quick" value="{{ $quick }}">
+                    @endif
                     <div class="col-md-4">
                         <label for="search" class="form-label mb-1">Search</label>
                         <input type="text" name="search" id="search" class="form-control"
@@ -75,7 +86,7 @@
         @if($warehouses->isEmpty())
             <div class="alert alert-info">
                 No warehouses found.
-                @if(! request()->hasAny(['search', 'type', 'location_id', 'status']))
+                @if(! request()->hasAny(['search', 'type', 'location_id', 'status', 'quick']))
                     Add your first warehouse — it becomes the default one for receipts and deliveries.
                 @endif
             </div>

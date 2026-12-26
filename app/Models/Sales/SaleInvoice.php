@@ -4,6 +4,7 @@ namespace App\Models\Sales;
 
 use App\Models\MasterData\Customer;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -28,6 +29,15 @@ class SaleInvoice extends Model
         'cancelled' => 'danger',
     ];
 
+    /** Ready-made lists shown above the sales invoices table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'drafts' => ['label' => 'Drafts to issue', 'icon' => 'bi-pencil', 'color' => 'secondary'],
+        'unpaid' => ['label' => 'Unpaid', 'icon' => 'bi-cash-coin', 'color' => 'warning text-dark'],
+        'overdue' => ['label' => 'Overdue', 'icon' => 'bi-alarm', 'color' => 'danger'],
+        'due_soon' => ['label' => 'Due within 7 days', 'icon' => 'bi-calendar-week', 'color' => 'primary'],
+        'paid_this_month' => ['label' => 'Paid this month', 'icon' => 'bi-check2-circle', 'color' => 'success'],
+    ];
+
     protected $fillable = [
         'sales_order_id', 'customer_id', 'invoice_number', 'reference', 'date', 'due_date',
         'currency', 'payment_terms', 'payment_method', 'billing_address',
@@ -49,6 +59,24 @@ class SaleInvoice extends Model
         'amount_paid' => 'decimal:2',
         'balance_due' => 'decimal:2',
     ];
+
+    /** Keep only the invoices of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        return match ($key) {
+            'drafts' => $query->where('status', 'draft'),
+            'unpaid' => $query->whereIn('status', ['issued', 'partial']),
+            // Same rules as isOverdue()
+            'overdue' => $query->whereIn('status', ['issued', 'partial'])->whereDate('due_date', '<', today()),
+            'due_soon' => $query->whereIn('status', ['issued', 'partial'])
+                ->whereDate('due_date', '>=', today())
+                ->whereDate('due_date', '<=', today()->addDays(7)),
+            'paid_this_month' => $query->where('status', 'paid')
+                ->whereDate('paid_at', '>=', today()->startOfMonth())
+                ->whereDate('paid_at', '<=', today()->endOfMonth()),
+            default => $query,
+        };
+    }
 
     public function customer()
     {

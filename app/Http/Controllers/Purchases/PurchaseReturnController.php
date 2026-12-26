@@ -25,7 +25,12 @@ class PurchaseReturnController extends Controller
 
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(PurchaseReturn::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $query = PurchaseReturn::with(['supplier', 'receipt', 'warehouse'])
+            ->quick($quick)
             ->orderByDesc('date')->orderByDesc('id');
 
         if ($s = trim((string) $request->input('search'))) {
@@ -54,7 +59,11 @@ class PurchaseReturnController extends Controller
         $warehouses = Warehouse::with('location')->orderBy('name')->get();
         $suppliers = Supplier::orderBy('name')->get();
 
-        return view('purchases.purchasesreturns.index', compact('purchaseReturns', 'warehouses', 'suppliers'));
+        // Counts of the ready-made lists (all returns, not just this page)
+        $quickCounts = collect(PurchaseReturn::QUICK_QUERIES)
+            ->map(fn($meta, $key) => PurchaseReturn::query()->quick($key)->count());
+
+        return view('purchases.purchasesreturns.index', compact('purchaseReturns', 'warehouses', 'suppliers', 'quick', 'quickCounts'));
     }
 
     public function create(Request $request)

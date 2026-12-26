@@ -19,7 +19,12 @@ class TransferController extends Controller
 
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(Transfer::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $query = Transfer::with(['fromWarehouse', 'toWarehouse'])->withCount('lines')
+            ->quick($quick)
             ->orderByDesc('transfer_date')->orderByDesc('id');
 
         if ($s = trim((string) $request->input('search'))) {
@@ -42,6 +47,10 @@ class TransferController extends Controller
         return view('masterdata.transfers.index', [
             'transfers' => $query->paginate(15)->withQueryString(),
             'warehouses' => Warehouse::with('location')->ordered()->get(),
+            'quick' => $quick,
+            // Counts of the ready-made lists (all transfers, not just this page)
+            'quickCounts' => collect(Transfer::QUICK_QUERIES)
+                ->map(fn($meta, $key) => Transfer::query()->quick($key)->count()),
         ]);
     }
 

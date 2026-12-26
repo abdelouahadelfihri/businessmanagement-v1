@@ -23,7 +23,12 @@ class PurchaseReceiptController extends Controller
 
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(PurchaseReceipt::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $purchaseReceipts = PurchaseReceipt::with(['supplier', 'purchaseOrder', 'warehouse'])
+            ->quick($quick)
             ->when($request->filled('search'), function ($q) use ($request) {
                 $term = '%' . $request->search . '%';
                 $q->where(function ($q) use ($term) {
@@ -39,7 +44,11 @@ class PurchaseReceiptController extends Controller
             ->paginate(15)
             ->appends($request->query());
 
-        return view('purchases.purchasesreceipts.index', compact('purchaseReceipts'));
+        // Counts of the ready-made lists (all receipts, not just this page)
+        $quickCounts = collect(PurchaseReceipt::QUICK_QUERIES)
+            ->map(fn($meta, $key) => PurchaseReceipt::query()->quick($key)->count());
+
+        return view('purchases.purchasesreceipts.index', compact('purchaseReceipts', 'quick', 'quickCounts'));
     }
 
     public function create(Request $request)

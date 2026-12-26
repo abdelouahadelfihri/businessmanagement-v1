@@ -6,6 +6,7 @@ use App\Models\MasterData\StockMovement;
 use App\Models\MasterData\Supplier;
 use App\Models\MasterData\Warehouse;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,6 +25,15 @@ class PurchaseReceipt extends Model
         'passed'  => 'Passed',
         'partial' => 'Partially accepted',
         'failed'  => 'Rejected',
+    ];
+
+    /** Ready-made lists shown above the purchase receipts table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'drafts' => ['label' => 'Drafts to validate', 'icon' => 'bi-pencil', 'color' => 'warning text-dark'],
+        'to_check' => ['label' => 'Quality check pending', 'icon' => 'bi-clipboard-check', 'color' => 'primary'],
+        'rejected_goods' => ['label' => 'With rejected goods', 'icon' => 'bi-exclamation-triangle', 'color' => 'danger'],
+        'received_this_month' => ['label' => 'Received this month', 'icon' => 'bi-calendar-month', 'color' => 'success'],
+        'to_invoice' => ['label' => 'Not invoiced yet', 'icon' => 'bi-receipt', 'color' => 'secondary'],
     ];
 
     protected $fillable = [
@@ -84,6 +94,28 @@ class PurchaseReceipt extends Model
             'Delivery note' => $this->delivery_note_number,
             'Date' => $this->date?->format('d/m/Y'),
         ];
+    }
+
+    /** Keep only the receipts of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        return match ($key) {
+            'drafts' => $query->where('status', 'draft'),
+            'to_check' => $query->where('status', '!=', 'cancelled')->where('quality_status', 'pending'),
+            'rejected_goods' => $query->where('status', '!=', 'cancelled')
+                ->whereHas('items', fn(Builder $q) => $q->where('rejected_quantity', '>', 0)),
+            'received_this_month' => $query->where('status', 'validated')
+                ->whereDate('date', '>=', today()->startOfMonth())
+                ->whereDate('date', '<=', today()->endOfMonth()),
+            // No invoice for this receipt, nor one for its whole order
+            'to_invoice' => $query->where('status', 'validated')
+                ->whereNotExists(fn($q) => $q->from('purchase_invoices as pi')
+                    ->where('pi.status', '!=', 'cancelled')
+                    ->where(fn($i) => $i->whereColumn('pi.purchase_receipt_id', 'purchase_receipts.id')
+                        ->orWhere(fn($o) => $o->whereNull('pi.purchase_receipt_id')
+                            ->whereColumn('pi.purchase_order_id', 'purchase_receipts.purchase_order_id')))),
+            default => $query,
+        };
     }
 
     public function purchaseOrder()

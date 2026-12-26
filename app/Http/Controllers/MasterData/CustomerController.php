@@ -17,8 +17,13 @@ class CustomerController extends Controller
 
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(Customer::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $customers = Customer::query()
             ->with('primaryContact')
+            ->quick($quick)
             ->search($request->input('search'))
             ->when($request->filled('type'), fn($q) => $q->where('type', $request->input('type')))
             ->when($request->input('status') === 'active', fn($q) => $q->where('is_active', true))
@@ -29,7 +34,11 @@ class CustomerController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('masterdata.customers.index', compact('customers'));
+        // Counts of the ready-made lists (all customers, not just this page)
+        $quickCounts = collect(Customer::QUICK_QUERIES)
+            ->map(fn($meta, $key) => Customer::query()->quick($key)->count());
+
+        return view('masterdata.customers.index', compact('customers', 'quick', 'quickCounts'));
     }
 
     public function create()

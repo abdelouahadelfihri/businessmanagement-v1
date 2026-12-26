@@ -6,6 +6,7 @@ use App\Models\MasterData\Customer;
 use App\Models\MasterData\StockMovement;
 use App\Models\MasterData\Warehouse;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -51,6 +52,14 @@ class SaleReturn extends Model
         'No refund',
     ];
 
+    /** Ready-made lists shown above the sales returns table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'drafts' => ['label' => 'Drafts to validate', 'icon' => 'bi-pencil', 'color' => 'warning text-dark'],
+        'returned_this_month' => ['label' => 'Returned this month', 'icon' => 'bi-calendar-month', 'color' => 'primary'],
+        'defective' => ['label' => 'Defective or damaged', 'icon' => 'bi-exclamation-triangle', 'color' => 'danger'],
+        'not_restocked' => ['label' => 'Not put back in stock', 'icon' => 'bi-box-seam', 'color' => 'secondary'],
+    ];
+
     protected $fillable = [
         'sales_order_id', 'customer_id', 'invoice_id', 'return_number', 'reference', 'date',
         'warehouse_id', 'currency', 'reason_type', 'reason', 'refund_method',
@@ -68,6 +77,24 @@ class SaleReturn extends Model
         'tax' => 'decimal:2',
         'total' => 'decimal:2',
     ];
+
+    /** Keep only the returns of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        return match ($key) {
+            'drafts' => $query->where('status', 'draft'),
+            'returned_this_month' => $query->where('status', 'validated')
+                ->whereDate('date', '>=', today()->startOfMonth())
+                ->whereDate('date', '<=', today()->endOfMonth()),
+            'defective' => $query->where('status', '!=', 'cancelled')
+                ->whereIn('reason_type', ['defective', 'damaged_in_transit']),
+            // At least one returned product was kept out of the stock (services never enter it)
+            'not_restocked' => $query->where('status', 'validated')
+                ->whereHas('lines', fn(Builder $q) => $q->where('restock', false)->where('quantity', '>', 0)
+                    ->whereHas('product', fn(Builder $p) => $p->where('track_stock', true))),
+            default => $query,
+        };
+    }
 
     public function customer()
     {

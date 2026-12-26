@@ -4,6 +4,7 @@ namespace App\Models\Sales;
 
 use App\Models\MasterData\Customer;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -19,6 +20,14 @@ class SaleQuotation extends Model
         'accepted'  => 'Accepted',
         'rejected'  => 'Rejected',
         'cancelled' => 'Cancelled',
+    ];
+
+    /** Ready-made lists shown above the sales quotations table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'waiting' => ['label' => 'Waiting for an answer', 'icon' => 'bi-hourglass-split', 'color' => 'primary'],
+        'expiring_soon' => ['label' => 'Expiring within 7 days', 'icon' => 'bi-alarm', 'color' => 'warning text-dark'],
+        'expired' => ['label' => 'Expired without an answer', 'icon' => 'bi-calendar-x', 'color' => 'danger'],
+        'to_order' => ['label' => 'Accepted, not ordered yet', 'icon' => 'bi-cart-plus', 'color' => 'success'],
     ];
 
     protected $fillable = [
@@ -64,9 +73,31 @@ class SaleQuotation extends Model
         return $this->hasMany(SaleQuotationLine::class, 'quote_id')->orderBy('sort_order')->orderBy('id');
     }
 
+    public function orders()
+    {
+        return $this->hasMany(SaleOrder::class, 'quotation_id');
+    }
+
     public function createdBy()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** Keep only the quotations of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        return match ($key) {
+            'waiting' => $query->where('status', 'sent')
+                ->where(fn(Builder $q) => $q->whereNull('valid_until')->orWhereDate('valid_until', '>=', today())),
+            'expiring_soon' => $query->where('status', 'sent')
+                ->whereDate('valid_until', '>=', today())
+                ->whereDate('valid_until', '<=', today()->addDays(7)),
+            // Same rules as is_expired
+            'expired' => $query->where('status', 'sent')->whereDate('valid_until', '<', today()),
+            'to_order' => $query->where('status', 'accepted')
+                ->whereDoesntHave('orders', fn(Builder $q) => $q->where('status', '!=', 'cancelled')),
+            default => $query,
+        };
     }
 
     /** A quote that was sent but whose validity date has passed without an answer. */

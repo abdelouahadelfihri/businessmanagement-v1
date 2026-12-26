@@ -22,6 +22,14 @@ class Location extends Model
         'other' => ['label' => 'Other', 'icon' => 'bi-geo-alt', 'color' => 'dark'],
     ];
 
+    /** Ready-made lists shown above the locations table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'with_warehouses' => ['label' => 'With warehouses', 'icon' => 'bi-buildings', 'color' => 'success'],
+        'no_warehouses' => ['label' => 'Without warehouses', 'icon' => 'bi-inbox', 'color' => 'secondary'],
+        'not_on_map' => ['label' => 'Not on the map', 'icon' => 'bi-geo-alt', 'color' => 'secondary'],
+        'missing_details' => ['label' => 'Missing details', 'icon' => 'bi-clipboard-x', 'color' => 'secondary'],
+    ];
+
     protected $fillable = [
         'code', 'name', 'type', 'address', 'city', 'postal_code', 'country',
         'latitude', 'longitude', 'contact_name', 'phone', 'email', 'notes', 'is_active',
@@ -71,6 +79,24 @@ class Location extends Model
                 ->orWhere('city', 'like', $like)
                 ->orWhere('contact_name', 'like', $like);
         });
+    }
+
+    /** Keep only the locations of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        $empty = fn(string $column) => fn(Builder $q) => $q->whereNull($column)->orWhere($column, '');
+
+        return match ($key) {
+            'with_warehouses' => $query->whereHas('warehouses'),
+            'no_warehouses' => $query->whereDoesntHave('warehouses'),
+            'not_on_map' => $query->where(fn(Builder $q) => $q->whereNull('latitude')->orWhereNull('longitude')),
+            // No address, no city, or neither phone nor email
+            'missing_details' => $query->where(fn(Builder $q) => $q
+                ->where($empty('address'))
+                ->orWhere($empty('city'))
+                ->orWhere(fn(Builder $l) => $l->where($empty('phone'))->where($empty('email')))),
+            default => $query,
+        };
     }
 
     /* ---------------- Helpers ---------------- */

@@ -20,6 +20,16 @@ class Product extends Model
         'service' => 'Service',
     ];
 
+    /** Ready-made lists shown above the products table (see scopeQuick). */
+    public const QUICK_QUERIES = [
+        'low_stock' => ['label' => 'Low stock', 'icon' => 'bi-arrow-down-circle', 'color' => 'warning text-dark'],
+        'out_of_stock' => ['label' => 'Out of stock', 'icon' => 'bi-x-octagon', 'color' => 'danger'],
+        'at_a_loss' => ['label' => 'Sold at a loss', 'icon' => 'bi-graph-down-arrow', 'color' => 'danger'],
+        'no_price' => ['label' => 'No sale price', 'icon' => 'bi-tag', 'color' => 'secondary'],
+    ];
+
+    /** SQL of the total stock of a product, all warehouses together. */
+    public const STOCK_SQL = '(SELECT COALESCE(SUM(ws.quantity), 0) FROM warehouse_stocks ws WHERE ws.product_id = products.id)';
 
     protected $fillable = [
         'code', 'bar_code', 'type', 'name', 'description', 'brand',
@@ -105,6 +115,20 @@ class Product extends Model
                 ->orWhere('bar_code', 'like', $like)
                 ->orWhere('brand', 'like', $like);
         });
+    }
+
+    /** Keep only the products of one of the QUICK_QUERIES. */
+    public function scopeQuick(Builder $query, ?string $key): Builder
+    {
+        return match ($key) {
+            // Same rules as stockStatus()
+            'low_stock' => $query->where('track_stock', true)->where('reorder_level', '>', 0)
+                ->whereRaw(self::STOCK_SQL . ' > 0 AND ' . self::STOCK_SQL . ' <= products.reorder_level'),
+            'out_of_stock' => $query->where('track_stock', true)->whereRaw(self::STOCK_SQL . ' <= 0'),
+            'at_a_loss' => $query->where('sale_price', '>', 0)->whereColumn('sale_price', '<', 'purchase_price'),
+            'no_price' => $query->where('sale_price', '<=', 0),
+            default => $query,
+        };
     }
 
     /* ---------------- Helpers ---------------- */

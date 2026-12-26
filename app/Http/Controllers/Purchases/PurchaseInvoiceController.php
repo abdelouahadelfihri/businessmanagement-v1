@@ -25,7 +25,12 @@ class PurchaseInvoiceController extends Controller
 
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(PurchaseInvoice::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $purchaseInvoices = PurchaseInvoice::with(['supplier', 'purchaseOrder'])
+            ->quick($quick)
             ->when($request->filled('search'), function ($q) use ($request) {
                 $term = '%' . $request->search . '%';
                 $q->where(function ($q) use ($term) {
@@ -41,7 +46,11 @@ class PurchaseInvoiceController extends Controller
             ->paginate(15)
             ->appends($request->query());
 
-        return view('purchases.purchasesinvoices.index', compact('purchaseInvoices'));
+        // Counts of the ready-made lists (all invoices, not just this page)
+        $quickCounts = collect(PurchaseInvoice::QUICK_QUERIES)
+            ->map(fn($meta, $key) => PurchaseInvoice::query()->quick($key)->count());
+
+        return view('purchases.purchasesinvoices.index', compact('purchaseInvoices', 'quick', 'quickCounts'));
     }
 
     public function create(Request $request)

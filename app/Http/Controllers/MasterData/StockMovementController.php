@@ -21,7 +21,12 @@ class StockMovementController extends Controller
 
     public function index(Request $request)
     {
+        $quick = in_array($request->input('quick'), array_keys(StockMovement::QUICK_QUERIES), true)
+            ? $request->input('quick')
+            : null;
+
         $query = StockMovement::with(['product', 'warehouse', 'sourceWarehouse'])
+            ->quick($quick)
             ->orderByDesc('date')->orderByDesc('id');
 
         if ($s = trim((string) $request->input('search'))) {
@@ -48,6 +53,10 @@ class StockMovementController extends Controller
         return view('masterdata.stocksmovements.index', [
             'movements' => $query->paginate(25)->withQueryString(),
             'warehouses' => Warehouse::with('location')->ordered()->get(),
+            'quick' => $quick,
+            // Counts of the ready-made lists (all movements, not just this page)
+            'quickCounts' => collect(StockMovement::QUICK_QUERIES)
+                ->map(fn($meta, $key) => StockMovement::query()->quick($key)->count()),
         ]);
     }
 
