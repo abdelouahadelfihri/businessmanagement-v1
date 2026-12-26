@@ -204,6 +204,12 @@ class PurchaseInvoice extends Model
         return $this->hasMany(PurchaseInvoiceLine::class, 'invoice_id');
     }
 
+    /** Payments of this invoice, oldest first. */
+    public function payments()
+    {
+        return $this->morphMany(\App\Models\Finance\Payment::class, 'payable')->orderBy('payment_date')->orderBy('id');
+    }
+
     // Kept for existing code that calls ->lines()
     public function lines()
     {

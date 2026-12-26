@@ -29,6 +29,8 @@ use App\Http\Controllers\Purchases\PurchaseInvoiceController;
 use App\Http\Controllers\Purchases\PurchaseReturnController;
 use App\Http\Controllers\Purchases\PurchaseCreditNoteController;
 
+use App\Http\Controllers\Finance\PaymentController;
+
 use App\Http\Controllers\Sales\SaleQuotationController;
 use App\Http\Controllers\Sales\SaleOrderController;
 use App\Http\Controllers\Sales\SaleDeliveryController;
@@ -45,6 +47,7 @@ use App\Http\Controllers\MasterData\LocationController;
 use App\Http\Controllers\MasterData\StockMovementController;
 use App\Http\Controllers\MasterData\TransferController;
 use App\Http\Controllers\MasterData\StockController;
+use App\Http\Controllers\MasterData\WarehouseStockController;
 
 /*
 |--------------------------------------------------------------------------
@@ -120,6 +123,7 @@ Route::middleware(['web', 'auth', 'active', 'permission'])->group(function () {
         Route::post('warehouses/{warehouse}/default', [WarehouseController::class, 'makeDefault'])->name('warehouses.default');
         Route::resource('warehouses', WarehouseController::class);
         Route::resource('locations', LocationController::class);
+        Route::get('warehousesstocks', [WarehouseStockController::class, 'index'])->name('warehousesstocks.index');
         Route::resource('stocksmovements', StockMovementController::class)
             ->except('show')->parameters(['stocksmovements' => 'movement']);
         Route::post('transfers/{transfer}/complete', [TransferController::class, 'complete'])->name('transfers.complete');
@@ -347,6 +351,15 @@ Route::middleware(['web', 'auth', 'active', 'permission'])->group(function () {
                     'salesreturns' => 'saleReturn'
                 ]);
 
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Finances
+    |--------------------------------------------------------------------------
+    */
+    Route::name('finances.')->group(function () {
+        Route::resource('payments', PaymentController::class)->only(['index', 'create', 'store', 'destroy']);
     });
 
     // AJAX routes for modal add

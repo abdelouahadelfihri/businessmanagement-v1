@@ -93,6 +93,12 @@ class SaleInvoice extends Model
         return $this->hasMany(SalesInvoiceLine::class, 'sales_invoice_id')->orderBy('sort_order')->orderBy('id');
     }
 
+    /** Payments of this invoice, oldest first. */
+    public function payments()
+    {
+        return $this->morphMany(\App\Models\Finance\Payment::class, 'payable')->orderBy('payment_date')->orderBy('id');
+    }
+
     public function createdBy()
     {
         return $this->belongsTo(User::class, 'created_by');

@@ -1,120 +1,105 @@
 @extends('layouts.app')
 
-@section('content')
-    <div class="container mt-4">
+@section('title', 'Add a payment')
 
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h1>Create Payment</h1>
-            @canroute('payments.index')
-            <a href="{{ route('payments.index') }}" class="btn btn-secondary">
-                Back
-            </a>
+@section('content')
+    @php
+        $chosen = old('invoice', request('invoice'));
+        $err = fn($field) => $errors->has($field) ? 'is-invalid' : '';
+        $groups = ['sale' => 'Sales invoices (money received)', 'purchase' => 'Purchase invoices (money paid)'];
+    @endphp
+
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <h1 class="mb-0">Add a Payment</h1>
+            @canroute('finances.payments.index')
+            <a href="{{ route('finances.payments.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back</a>
             @endcanroute
         </div>
 
-        <div class="card shadow-sm">
-            <div class="card-body">
-
-                <form action="{{ route('payments.store') }}" method="POST">
-                    @csrf
-
-                    <!-- Invoice Type -->
-                    <div class="mb-3">
-                        <label class="form-label">Invoice Type</label>
-                        <select name="payable_type" class="form-control @error('payable_type') is-invalid @enderror"
-                            required>
-                            <option value="">-- Select Type --</option>
-                            <option value="App\Models\SalesInvoice">Sales Invoice</option>
-                            <option value="App\Models\SupplierInvoice">Supplier Invoice</option>
-                        </select>
-                        @error('payable_type')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <!-- Invoice -->
-                    <div class="mb-3">
-                        <label class="form-label">Invoice</label>
-                        <select name="payable_id" class="form-control @error('payable_id') is-invalid @enderror" required>
-                            <option value="">-- Select Invoice --</option>
-
-                            <optgroup label="Sales Invoices">
-                                @foreach($salesInvoices as $invoice)
-                                    <option value="{{ $invoice->id }}">
-                                        #{{ $invoice->invoice_number }}
-                                    </option>
-                                @endforeach
-                            </optgroup>
-
-                            <optgroup label="Supplier Invoices">
-                                @foreach($supplierInvoices as $invoice)
-                                    <option value="{{ $invoice->id }}">
-                                        #{{ $invoice->invoice_number }}
-                                    </option>
-                                @endforeach
-                            </optgroup>
-
-                        </select>
-                        @error('payable_id')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <!-- Payment Date -->
-                    <div class="mb-3">
-                        <label class="form-label">Payment Date</label>
-                        <input type="date" name="payment_date"
-                            class="form-control @error('payment_date') is-invalid @enderror"
-                            value="{{ old('payment_date') }}" required>
-                        @error('payment_date')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <!-- Amount -->
-                    <div class="mb-3">
-                        <label class="form-label">Amount</label>
-                        <input type="number" step="0.01" name="amount"
-                            class="form-control @error('amount') is-invalid @enderror" value="{{ old('amount') }}" required>
-                        @error('amount')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <!-- Payment Method -->
-                    <div class="mb-3">
-                        <label class="form-label">Payment Method</label>
-                        <input type="text" name="payment_method"
-                            class="form-control @error('payment_method') is-invalid @enderror"
-                            value="{{ old('payment_method') }}">
-                        @error('payment_method')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <!-- Reference -->
-                    <div class="mb-3">
-                        <label class="form-label">Reference</label>
-                        <input type="text" name="reference" class="form-control @error('reference') is-invalid @enderror"
-                            value="{{ old('reference') }}">
-                        @error('reference')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <!-- Actions -->
-                    <div class="d-flex justify-content-end">
-                        <a href="{{ route('payments.index') }}" class="btn btn-outline-secondary me-2">
-                            Cancel
-                        </a>
-                        <button type="submit" class="btn btn-primary">
-                            Save Payment
-                        </button>
-                    </div>
-
-                </form>
-
+        @if($errors->any())
+            <div class="alert alert-danger">
+                <ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>
-        </div>
+        @endif
+
+        @if(collect($invoices)->every->isEmpty())
+            <div class="alert alert-info">There is no unpaid invoice. Issue a sales invoice or validate a purchase invoice first.</div>
+        @else
+            <form method="POST" action="{{ route('finances.payments.store') }}">
+                @csrf
+                <div class="card shadow-sm mb-3">
+                    <div class="card-body row g-3">
+                        <div class="col-12">
+                            <label for="invoice" class="form-label">Invoice *</label>
+                            <select name="invoice" id="invoice" data-picker="invoice" class="form-select {{ $err('invoice') }}" required>
+                                <option value="">Choose an unpaid invoice</option>
+                                @foreach($groups as $kind => $label)
+                                    @if($invoices[$kind]->isNotEmpty())
+                                        <optgroup label="{{ $label }}">
+                                            @foreach($invoices[$kind] as $invoice)
+                                                @php $partner = $kind === 'sale' ? $invoice->customer : $invoice->supplier; @endphp
+                                                <option value="{{ $kind }}:{{ $invoice->id }}" data-balance="{{ number_format((float) $invoice->balance_due, 2, '.', '') }}"
+                                                    data-details="{{ json_encode([
+                                                        'Date' => $invoice->date?->format('d/m/Y'),
+                                                        'Due' => $invoice->due_date?->format('d/m/Y'),
+                                                        'Balance due' => number_format((float) $invoice->balance_due, 2, '.', ' ') . ' ' . $invoice->currency,
+                                                    ]) }}" @selected($chosen === $kind . ':' . $invoice->id)>{{ $invoice->invoice_number }} — {{ $partner->name ?? '?' }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endif
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <label for="amount" class="form-label">Amount *</label>
+                            <input type="number" step="0.01" min="0.01" name="amount" id="amount"
+                                class="form-control {{ $err('amount') }}" value="{{ old('amount') }}" required>
+                            <div class="form-text" id="balanceHelp"></div>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <label for="payment_date" class="form-label">Date *</label>
+                            <input type="date" name="payment_date" id="payment_date" class="form-control {{ $err('payment_date') }}"
+                                value="{{ old('payment_date', today()->format('Y-m-d')) }}" required>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <label for="payment_method" class="form-label">Method *</label>
+                            <select name="payment_method" id="payment_method" class="form-select {{ $err('payment_method') }}" required>
+                                @foreach(\App\Models\Finance\Payment::METHODS as $key => $label)
+                                    <option value="{{ $key }}" @selected(old('payment_method') === $key)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <label for="reference" class="form-label">Reference</label>
+                            <input type="text" name="reference" id="reference" maxlength="255" class="form-control {{ $err('reference') }}"
+                                placeholder="Cheque n°, transfer n°..." value="{{ old('reference') }}">
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Save payment</button>
+            </form>
+        @endif
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        (function () {
+            const invoice = document.getElementById('invoice');
+            if (!invoice) return;
+            const amount = document.getElementById('amount');
+            const help = document.getElementById('balanceHelp');
+
+            // Proposes the whole balance of the chosen invoice
+            function showBalance(fill) {
+                const balance = invoice.selectedOptions[0]?.dataset.balance;
+                help.textContent = balance ? 'Balance due: ' + balance : '';
+                amount.max = balance ?? '';
+                if (fill) amount.value = balance ?? '';
+            }
+            invoice.addEventListener('change', () => showBalance(true));
+            showBalance(!amount.value);
+        })();
+    </script>
+@endpush

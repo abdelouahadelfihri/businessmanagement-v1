@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Sales;
 
 use App\Http\Controllers\Controller;
+use App\Models\Finance\Payment;
 use App\Models\MasterData\Customer;
 use App\Models\Sales\SaleInvoice;
 use App\Models\Sales\SaleOrder;
 use App\Models\Sales\SalesInvoiceLine;
+use App\Services\Finance\InvoicePaymentService;
 use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Ramsey\Uuid\Type\Decimal;
 
@@ -120,7 +123,7 @@ class SaleInvoiceController extends Controller
 
     public function show(SaleInvoice $saleInvoice)
     {
-        $saleInvoice->load(['customer', 'salesOrder', 'lines.product', 'createdBy']);
+        $saleInvoice->load(['customer', 'salesOrder', 'lines.product', 'createdBy', 'payments.createdBy']);
 
         return view('sales.salesinvoices.show', compact('saleInvoice'));
     }
@@ -217,38 +220,19 @@ class SaleInvoiceController extends Controller
         return redirect()->route('sales.salesinvoices.show', $saleInvoice)->with('success', 'Invoice cancelled.');
     }
 
-    public function recordPayment(Request $request, SaleInvoice $saleInvoice)
+    public function recordPayment(Request $request, SaleInvoice $saleInvoice, InvoicePaymentService $payments)
     {
-        if (!in_array($saleInvoice->status, ['issued', 'partial'], true)) {
-            return back()->with('error', 'Payments can only be recorded on issued invoices.');
-        }
-
-        $request->validate([
+        $data = $request->validate([
             'amount' => 'required|numeric|min:0.01',
-            'payment_method' => 'nullable|string|max:50',
+            'payment_date' => 'required|date',
+            'payment_method' => ['nullable', Rule::in(array_keys(Payment::METHODS))],
+            'reference' => 'nullable|string|max:255',
         ]);
 
-        $amount = round((float) $request->amount, 2);
-        $balance = round((float) $saleInvoice->total - (float) $saleInvoice->amount_paid, 2);
-
-        if ($amount > $balance + 0.005) {
-            return back()->withInput()->with('error', 'The amount exceeds the balance due (' . number_format($balance, 2) . ').');
-        }
-
-        $paid = round((float) $saleInvoice->amount_paid + $amount, 2);
-        $newBalance = round((float) $saleInvoice->total - $paid, 2);
-        $isPaid = $newBalance <= 0.004;
-
-        $saleInvoice->update([
-            'amount_paid' => $paid,
-            'balance_due' => max(0, $newBalance),
-            'status' => $isPaid ? 'paid' : 'partial',
-            'paid_at' => $isPaid ? now() : null,
-            'payment_method' => $request->input('payment_method') ?: $saleInvoice->payment_method,
-        ]);
+        $payments->record($saleInvoice, $data);
 
         return redirect()->route('sales.salesinvoices.show', $saleInvoice)
-            ->with('success', $isPaid ? 'Invoice fully paid.' : 'Payment recorded.');
+            ->with('success', $saleInvoice->refresh()->status === 'paid' ? 'Invoice fully paid.' : 'Payment recorded.');
     }
 
     /* ------------------------------------------------------------------ */

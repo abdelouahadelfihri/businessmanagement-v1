@@ -6,7 +6,7 @@
         $color = \App\Models\Sales\SaleInvoice::STATUS_COLORS[$inv->status] ?? 'secondary';
         $label = \App\Models\Sales\SaleInvoice::STATUSES[$inv->status] ?? ucfirst($inv->status);
         $qty = fn($v) => rtrim(rtrim(number_format((float) $v, 3, '.', ''), '0'), '.') ?: '0';
-        $paymentMethods = ['Bank transfer', 'Cash', 'Cheque', 'Card', 'Other'];
+        $paymentMethods = \App\Models\Finance\Payment::METHODS;
     @endphp
 
     <div class="container mt-4">
@@ -92,7 +92,7 @@
                 <div class="col-md-3"><small class="text-muted d-block">Created by</small>{{ $inv->createdBy->name ?? '—' }}</div>
 
                 <div class="col-md-3"><small class="text-muted d-block">Issued at</small>{{ optional($inv->issued_at)->format('Y-m-d H:i') ?? '—' }}</div>
-                <div class="col-md-3"><small class="text-muted d-block">Fully paid at</small>{{ optional($inv->paid_at)->format('Y-m-d H:i') ?? '—' }}</div>
+                <div class="col-md-3"><small class="text-muted d-block">Fully paid at</small>{{ optional($inv->paid_at)->format('Y-m-d') ?? '—' }}</div>
                 <div class="col-md-3"><small class="text-muted d-block">Cancelled at</small>{{ optional($inv->cancelled_at)->format('Y-m-d H:i') ?? '—' }}</div>
             </div>
         </div>
@@ -167,6 +167,8 @@
             </div>
         </div>
 
+        @include('finances.payments._history', ['invoice' => $inv])
+
         {{-- Record a payment --}}
         @if(in_array($inv->status, ['issued', 'partial']))
             <div class="card shadow-sm mb-3 d-print-none">
@@ -176,19 +178,28 @@
                     <form method="POST" action="{{ route('sales.salesinvoices.payment', $inv) }}"
                         class="row g-2 align-items-end">
                         @csrf
-                        <div class="col-md-4">
+                        <div class="col-md-2">
                             <label class="form-label mb-1">Amount *</label>
                             <input type="number" step="0.01" min="0.01" max="{{ $inv->balance_due }}" name="amount"
                                 class="form-control" value="{{ old('amount', $inv->balance_due) }}" required>
                         </div>
-                        <div class="col-md-5">
+                        <div class="col-md-2">
+                            <label class="form-label mb-1">Date *</label>
+                            <input type="date" name="payment_date" class="form-control"
+                                value="{{ old('payment_date', today()->format('Y-m-d')) }}" required>
+                        </div>
+                        <div class="col-md-3">
                             <label class="form-label mb-1">Payment method</label>
                             <select name="payment_method" class="form-select">
                                 <option value="">—</option>
-                                @foreach($paymentMethods as $method)
-                                    <option value="{{ $method }}" @selected(old('payment_method', $inv->payment_method) === $method)>{{ $method }}</option>
+                                @foreach($paymentMethods as $key => $method)
+                                    <option value="{{ $key }}" @selected(in_array(old('payment_method', $inv->payment_method), [$key, $method], true))>{{ $method }}</option>
                                 @endforeach
                             </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label mb-1">Reference</label>
+                            <input type="text" name="reference" maxlength="255" class="form-control" value="{{ old('reference') }}">
                         </div>
                         <div class="col-md-3">
                             <button type="submit" class="btn btn-success w-100">

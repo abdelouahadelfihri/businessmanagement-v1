@@ -1,16 +1,72 @@
 @extends('layouts.app')
 
+@section('title', 'Payments')
+
 @section('content')
     <div class="container mt-4">
         <h1 class="mb-4">List of Payments</h1>
 
         <div class="mb-3">
-            @canroute('payments.create')
+            @canroute('finances.payments.create')
             <a class="btn btn-primary rounded-pill shadow-sm d-inline-flex align-items-center gap-2"
-                href="{{ route('payments.create') }}">
+                href="{{ route('finances.payments.create') }}">
                 <i class="bi bi-plus-lg"></i> Add a Payment
             </a>
             @endcanroute
+        </div>
+
+        @if(session('success'))
+            <div class="alert alert-success">{{ session('success') }}</div>
+        @endif
+        @if(session('error'))
+            <div class="alert alert-danger">{{ session('error') }}</div>
+        @endif
+
+        {{-- Ready-made lists --}}
+        @include('partials.quick-queries', [
+            'route' => 'finances.payments.index',
+            'queries' => \App\Models\Finance\Payment::QUICK_QUERIES,
+            'counts' => $quickCounts,
+            'current' => $quick,
+        ])
+
+        {{-- Filter & search form --}}
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <form method="GET" action="{{ route('finances.payments.index') }}" class="row g-2 align-items-end">
+                    @if($quick)
+                        <input type="hidden" name="quick" value="{{ $quick }}">
+                    @endif
+                    <div class="col-md-4">
+                        <label for="search" class="form-label mb-1">Search</label>
+                        <input type="text" name="search" id="search" class="form-control"
+                            placeholder="Invoice n°, customer, supplier, reference..." value="{{ request('search') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="payment_method" class="form-label mb-1">Method</label>
+                        <select name="payment_method" id="payment_method" class="form-select">
+                            <option value="">All methods</option>
+                            @foreach(\App\Models\Finance\Payment::METHODS as $key => $label)
+                                <option value="{{ $key }}" @selected(request('payment_method') === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label for="date_from" class="form-label mb-1">From</label>
+                        <input type="date" name="date_from" id="date_from" class="form-control" value="{{ request('date_from') }}">
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label for="date_to" class="form-label mb-1">To</label>
+                        <input type="date" name="date_to" id="date_to" class="form-control" value="{{ request('date_to') }}">
+                    </div>
+                    <div class="col-md-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel"></i> Filter</button>
+                        <a href="{{ route('finances.payments.index') }}" class="btn btn-outline-secondary" title="Reset filters">
+                            <i class="bi bi-x-circle"></i>
+                        </a>
+                    </div>
+                </form>
+            </div>
         </div>
 
         @if($payments->isEmpty())
@@ -19,88 +75,62 @@
             <div class="card shadow-sm">
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table id="paymentsTable" class="table table-striped table-hover table-bordered align-middle mb-0">
+                        <table id="paymentsTable" class="table table-striped table-hover table-bordered align-middle mb-0 text-nowrap">
                             <thead class="table-dark">
                                 <tr>
-                                    <th>#</th>
+                                    <th>Date</th>
                                     <th>Type</th>
                                     <th>Invoice</th>
-                                    <th>Date</th>
-                                    <th>Amount</th>
+                                    <th>Customer / supplier</th>
+                                    <th class="text-end">Amount</th>
                                     <th>Method</th>
-                                    <th class="text-center" style="width: 180px;">Action</th>
+                                    <th>Reference</th>
+                                    <th>Recorded by</th>
+                                    <th class="text-center" style="width: 80px;">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach($payments as $payment)
+                                    @php
+                                        $invoice = $payment->payable;
+                                        $received = $payment->isReceived();
+                                        $show = $received ? 'sales.salesinvoices.show' : 'purchases.purchasesinvoices.show';
+                                    @endphp
                                     <tr>
-                                        <th>{{ $payment->id }}</th>
-
-                                        <!-- Type -->
+                                        <td>{{ $payment->payment_date->format('Y-m-d') }}</td>
+                                        <td><span class="badge bg-{{ $received ? 'success' : 'danger' }}">{{ $received ? 'Received' : 'Paid' }}</span></td>
                                         <td>
-                                            @if($payment->payable_type == 'App\Models\SalesInvoice')
-                                                <span class="badge bg-success">Sales</span>
+                                            @if(!$invoice)
+                                                —
+                                            @elseif(auth()->user()->canAccessRoute($show))
+                                                <a href="{{ route($show, $invoice) }}">{{ $invoice->invoice_number }}</a>
                                             @else
-                                                <span class="badge bg-info">Purchase</span>
+                                                {{ $invoice->invoice_number }}
                                             @endif
                                         </td>
-
-                                        <!-- Invoice -->
-                                        <td>
-                                            @if($payment->payable)
-                                                #{{ $payment->payable->invoice_number ?? $payment->payable_id }}
-                                            @else
-                                                {{ $payment->payable_id }}
-                                            @endif
+                                        <td>{{ ($received ? $invoice?->customer : $invoice?->supplier)?->name ?? '—' }}</td>
+                                        <td class="text-end fw-semibold" data-order="{{ $payment->amount }}">
+                                            {{ number_format((float) $payment->amount, 2) }} {{ $invoice?->currency }}
                                         </td>
-
-                                        <!-- Date -->
-                                        <td>{{ $payment->payment_date }}</td>
-
-                                        <!-- Amount -->
-                                        <td>{{ number_format($payment->amount, 2) }}</td>
-
-                                        <!-- Method -->
-                                        <td>{{ $payment->payment_method }}</td>
-
-                                        <!-- Actions -->
-                                        <td class="text-center">
-                                            <div class="d-flex justify-content-center gap-1">
-
-                                                <!-- Edit -->
-                                                @canroute('payments.edit')
-                                                <a href="{{ route('payments.edit', $payment) }}" class="btn btn-sm btn-warning"
-                                                    title="Edit">
-                                                    <i class="bi bi-pencil-square"></i> Edit
-                                                </a>
-                                                @endcanroute
-
-                                                <!-- Delete -->
-                                                @canroute('payments.destroy')
-                                                <form action="{{ route('payments.destroy', $payment) }}" method="POST"
-                                                    onsubmit="return confirm('Are you sure you want to delete this payment?');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm btn-danger" title="Delete">
-                                                        <i class="bi bi-trash"></i> Delete
-                                                    </button>
-                                                </form>
-                                                @endcanroute
-
-                                            </div>
-                                        </td>
-
+                                        <td>{{ $payment->method_label ?? '—' }}</td>
+                                        <td>{{ $payment->reference ?? '—' }}</td>
+                                        <td>{{ $payment->createdBy->name ?? '—' }}</td>
+                                        <td class="text-center">@include('finances.payments._delete')</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
                 </div>
+
+                <div class="card-footer d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+                    <small class="text-muted">
+                        Showing {{ $payments->firstItem() }} to {{ $payments->lastItem() }}
+                        of {{ $payments->total() }} payments
+                    </small>
+                    {{ $payments->links() }}
+                </div>
             </div>
-
-            <!-- Bootstrap Icons -->
-            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-
         @endif
     </div>
 @endsection
@@ -110,15 +140,17 @@
 @endpush
 
 @push('scripts')
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
     <script>
         $(document).ready(function () {
             $('#paymentsTable').DataTable({
-                paging: true,
-                searching: true,
+                paging: false,
+                searching: false,
+                info: false,
                 ordering: true,
-                info: true
+                order: [],
+                autoWidth: false,
+                columnDefs: [{ orderable: false, targets: -1 }]
             });
         });
     </script>

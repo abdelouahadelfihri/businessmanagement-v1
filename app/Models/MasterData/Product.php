@@ -28,6 +28,14 @@ class Product extends Model
         'no_price' => ['label' => 'No sale price', 'icon' => 'bi-tag', 'color' => 'secondary'],
     ];
 
+    /** Ready-made lists shown above the stock table (see scopeQuick). */
+    public const STOCK_QUERIES = [
+        'in_stock' => ['label' => 'In stock', 'icon' => 'bi-check2-circle', 'color' => 'success'],
+        'low_stock' => self::QUICK_QUERIES['low_stock'],
+        'out_of_stock' => self::QUICK_QUERIES['out_of_stock'],
+        'over_max' => ['label' => 'Over the maximum', 'icon' => 'bi-arrow-up-circle', 'color' => 'primary'],
+    ];
+
     /** SQL of the total stock of a product, all warehouses together. */
     public const STOCK_SQL = '(SELECT COALESCE(SUM(ws.quantity), 0) FROM warehouse_stocks ws WHERE ws.product_id = products.id)';
 
@@ -117,7 +125,7 @@ class Product extends Model
         });
     }
 
-    /** Keep only the products of one of the QUICK_QUERIES. */
+    /** Keep only the products of one of the QUICK_QUERIES or STOCK_QUERIES. */
     public function scopeQuick(Builder $query, ?string $key): Builder
     {
         return match ($key) {
@@ -125,6 +133,9 @@ class Product extends Model
             'low_stock' => $query->where('track_stock', true)->where('reorder_level', '>', 0)
                 ->whereRaw(self::STOCK_SQL . ' > 0 AND ' . self::STOCK_SQL . ' <= products.reorder_level'),
             'out_of_stock' => $query->where('track_stock', true)->whereRaw(self::STOCK_SQL . ' <= 0'),
+            'in_stock' => $query->where('track_stock', true)->whereRaw(self::STOCK_SQL . ' > 0'),
+            'over_max' => $query->where('track_stock', true)->where('max_stock', '>', 0)
+                ->whereRaw(self::STOCK_SQL . ' > products.max_stock'),
             'at_a_loss' => $query->where('sale_price', '>', 0)->whereColumn('sale_price', '<', 'purchase_price'),
             'no_price' => $query->where('sale_price', '<=', 0),
             default => $query,

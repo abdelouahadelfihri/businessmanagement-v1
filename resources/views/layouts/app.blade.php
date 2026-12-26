@@ -684,6 +684,37 @@
                 </li>
                 @endcananyroute
 
+                <!-- Finances -->
+                @cananyroute('finances.payments.index', 'finances.payments.create')
+                <li>
+                    <a class="nav-link" data-bs-toggle="collapse" href="#financesMenu">
+                        <i class="bi bi-cash-coin"></i>
+                        <span>Finances</span>
+                    </a>
+
+                    <div class="collapse {{ request()->routeIs('finances.*') ? 'show' : '' }}" id="financesMenu">
+                        <ul class="nav flex-column submenu">
+                            @canroute('finances.payments.index')
+                            <li>
+                                <a class="nav-link {{ request()->routeIs('finances.payments.index') ? 'active-link' : '' }}" href="{{ route('finances.payments.index') }}">
+                                    <i class="bi bi-list-ul"></i>
+                                    <span>Payments</span>
+                                </a>
+                            </li>
+                            @endcanroute
+                            @canroute('finances.payments.create')
+                            <li>
+                                <a class="nav-link {{ request()->routeIs('finances.payments.create') ? 'active-link' : '' }}" href="{{ route('finances.payments.create') }}">
+                                    <i class="bi bi-plus-circle"></i>
+                                    <span>Add a payment</span>
+                                </a>
+                            </li>
+                            @endcanroute
+                        </ul>
+                    </div>
+                </li>
+                @endcananyroute
+
                 <!-- CRM -->
                 @cananyroute('crm.prospects.index', 'crm.prospects.create', 'crm.contacts.index', 'crm.contacts.create')
                 <li>
@@ -764,7 +795,7 @@
                 @endcananyroute
 
                 <!-- Inventories -->
-                @cananyroute('masterdata.customers.index', 'masterdata.customers.create', 'masterdata.suppliers.index', 'masterdata.suppliers.create', 'masterdata.products.index', 'masterdata.products.create', 'masterdata.categories.index', 'masterdata.categories.create', 'masterdata.units.index', 'masterdata.units.create', 'masterdata.warehouses.index', 'masterdata.warehouses.create', 'masterdata.locations.index', 'masterdata.locations.create', 'masterdata.stocksmovements.index', 'masterdata.stocksmovements.create', 'masterdata.transfers.index', 'masterdata.transfers.create')
+                @cananyroute('masterdata.customers.index', 'masterdata.customers.create', 'masterdata.suppliers.index', 'masterdata.suppliers.create', 'masterdata.products.index', 'masterdata.products.create', 'masterdata.categories.index', 'masterdata.categories.create', 'masterdata.units.index', 'masterdata.units.create', 'masterdata.warehouses.index', 'masterdata.warehouses.create', 'masterdata.locations.index', 'masterdata.locations.create', 'masterdata.stocksmovements.index', 'masterdata.stocksmovements.create', 'masterdata.transfers.index', 'masterdata.transfers.create', 'stock.index')
                 <li>
                     <a class="nav-link" data-bs-toggle="collapse" href="#masterDataMenu">
                         <i class="bi bi-box-seam"></i>
@@ -997,6 +1028,30 @@
                                 </div>
                             </li>
                             @endcananyroute
+                            @canroute('stock.index')
+                            <li>
+                                <a class="nav-link" data-bs-toggle="collapse" href="#stockLevelsMenu">
+                                    <i class="bi bi-boxes"></i>
+                                    <span>Stock Levels</span>
+                                </a>
+                                <div class="collapse" id="stockLevelsMenu">
+                                    <ul class="nav flex-column submenu">
+                                        <li>
+                                            <a class="nav-link" href="{{ route('stock.index') }}">
+                                                <i class="bi bi-list-ul"></i>
+                                                <span>By product</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="nav-link" href="{{ route('masterdata.warehousesstocks.index') }}">
+                                                <i class="bi bi-buildings"></i>
+                                                <span>By warehouse</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </li>
+                            @endcanroute
                             @cananyroute('masterdata.stocksmovements.index', 'masterdata.stocksmovements.create')
                             <li>
                                 <a class="nav-link" data-bs-toggle="collapse" href="#stocksMovementsMenu">

@@ -33,7 +33,7 @@ class RolesAndAdminSeeder extends Seeder
         $purchases = ['purchasesrequests', 'purchasesquotations', 'purchasesorders', 'purchasesreceipts', 'purchasesinvoices', 'purchasesreturns', 'purchasescreditnotes'];
         $crm = ['prospects', 'contacts'];
         $stock = ['products', 'categories', 'units', 'warehouses', 'locations', 'stock', 'stocksmovements', 'transfers'];
-        $business = array_merge($sales, $purchases, $crm, ['customers', 'suppliers'], $stock);
+        $business = array_merge($sales, $purchases, ['payments'], $crm, ['customers', 'suppliers'], $stock);
 
         $roles = [
             ['Administrator', 'Full access to every module, users and roles.', true, []],

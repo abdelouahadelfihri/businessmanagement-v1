@@ -11,6 +11,7 @@ use App\Models\Purchases\PurchaseInvoice;
 use App\Models\Purchases\PurchaseInvoiceLine;
 use App\Models\Purchases\PurchaseOrder;
 use App\Models\Purchases\PurchaseReceipt;
+use App\Services\Finance\InvoicePaymentService;
 use App\Traits\StockHelper;
 use App\Support\Settings;
 use Illuminate\Http\Request;
@@ -134,7 +135,7 @@ class PurchaseInvoiceController extends Controller
 
     public function show(PurchaseInvoice $purchaseInvoice)
     {
-        $purchaseInvoice->load(['supplier', 'purchaseOrder', 'purchaseReceipt', 'warehouse', 'items.product', 'createdBy', 'validatedBy', 'creditAllocations.creditNote']);
+        $purchaseInvoice->load(['supplier', 'purchaseOrder', 'purchaseReceipt', 'warehouse', 'items.product', 'createdBy', 'validatedBy', 'creditAllocations.creditNote', 'payments.createdBy']);
 
         return view('purchases.purchasesinvoices.show', compact('purchaseInvoice'));
     }
@@ -226,40 +227,16 @@ class PurchaseInvoiceController extends Controller
             ->with('success', 'Purchase invoice cancelled.');
     }
 
-    public function payment(Request $request, PurchaseInvoice $purchaseInvoice)
+    public function payment(Request $request, PurchaseInvoice $purchaseInvoice, InvoicePaymentService $payments)
     {
-        if ($purchaseInvoice->status !== 'validated') {
-            return back()->with('error', 'Payments can only be recorded on validated invoices.');
-        }
-
-        if ($purchaseInvoice->balance_due <= 0) {
-            return back()->with('error', 'This invoice is already fully paid.');
-        }
-
         $data = $request->validate([
             'amount'         => ['required', 'numeric', 'min:0.01'],
             'payment_method' => ['required', Rule::in(array_keys(PurchaseInvoice::PAYMENT_METHODS))],
             'paid_at'        => ['required', 'date'],
+            'reference'      => ['nullable', 'string', 'max:255'],
         ]);
 
-        DB::transaction(function () use ($purchaseInvoice, $data) {
-            // Locked: a credit note may be lowering the balance at the same time
-            $invoice = PurchaseInvoice::lockForUpdate()->findOrFail($purchaseInvoice->id);
-
-            if (round((float) $data['amount'], 2) > $invoice->balance_due) {
-                throw ValidationException::withMessages([
-                    'amount' => 'The amount cannot exceed the balance due (' . number_format($invoice->balance_due, 2) . ').',
-                ]);
-            }
-
-            $invoice->fill([
-                'amount_paid'    => round((float) $invoice->amount_paid + (float) $data['amount'], 2),
-                'payment_method' => $data['payment_method'],
-                'paid_at'        => $data['paid_at'],
-            ]);
-            $invoice->refreshPaymentStatus();
-            $invoice->save();
-        });
+        $payments->record($purchaseInvoice, ['payment_date' => $data['paid_at']] + $data);
 
         return redirect()->route('purchases.purchasesinvoices.show', $purchaseInvoice)
             ->with('success', 'Payment recorded.');

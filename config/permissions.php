@@ -65,6 +65,7 @@ return [
 
     // Route-name module segment => permission module, when they differ.
     'module_aliases' => [
+        'warehousesstocks' => 'stock',
     ],
 
     // Routes that need any one of the listed permissions.
@@ -99,6 +100,9 @@ return [
             'purchasesinvoices' => ['label' => 'Invoices', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel', 'payment']],
             'purchasesreturns'  => ['label' => 'Returns', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel']],
             'purchasescreditnotes' => ['label' => 'Credit notes', 'actions' => ['view', 'create', 'edit', 'delete', 'approve', 'cancel', 'payment']],
+        ],
+        'Finances' => [
+            'payments' => ['label' => 'Payments', 'actions' => ['view', 'create', 'delete']],
         ],
         'CRM' => [
             'prospects' => ['label' => 'Prospects', 'actions' => ['view', 'create', 'edit', 'delete', 'approve']],

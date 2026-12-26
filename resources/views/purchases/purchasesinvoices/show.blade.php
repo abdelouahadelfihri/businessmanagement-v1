@@ -179,6 +179,8 @@
             </div>
         </div>
 
+        @include('finances.payments._history', ['invoice' => $i])
+
         @if($i->status === 'validated' && $i->balance_due > 0)
             <div class="card shadow-sm mb-5">
                 <div class="card-header fw-semibold">Record a payment</div>
@@ -187,7 +189,7 @@
                     <form method="POST" action="{{ route('purchases.purchasesinvoices.payment', $i) }}"
                         class="row g-2 align-items-end">
                         @csrf
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <label class="form-label mb-1">Amount *</label>
                             <input type="number" step="0.01" min="0.01" max="{{ $i->balance_due }}" name="amount"
                                 class="form-control" value="{{ old('amount', $i->balance_due) }}" required>
@@ -200,7 +202,11 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
+                            <label class="form-label mb-1">Reference</label>
+                            <input type="text" name="reference" maxlength="255" class="form-control" value="{{ old('reference') }}">
+                        </div>
+                        <div class="col-md-2">
                             <label class="form-label mb-1">Payment date *</label>
                             <input type="date" name="paid_at" class="form-control"
                                 value="{{ old('paid_at', now()->format('Y-m-d')) }}" required>
