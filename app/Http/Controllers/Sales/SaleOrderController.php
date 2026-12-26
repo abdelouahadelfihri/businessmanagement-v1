@@ -257,7 +257,7 @@ class SaleOrderController extends Controller
             'items.*.product_id' => ['nullable', Rule::exists((new Product)->getTable(), 'id')],
             'items.*.description' => ['required', 'string', 'max:255'],
             'items.*.quantity' => ['required', 'numeric', 'min:0.001'],
-            'items.*.unit' => ['nullable', 'string', 'max:20'],
+            'items.*.unit' => ['nullable', 'string', 'max:30'],
             'items.*.price' => ['required', 'numeric', 'min:0'],
             'items.*.discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'items.*.tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],

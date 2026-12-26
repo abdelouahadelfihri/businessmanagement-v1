@@ -57,4 +57,18 @@ class SaleOrderTest extends TestCase
         $quotation->update(['status' => 'accepted']);
         $this->get(route('sales.salesorders.from_quotation', $quotation))->assertOk()->assertSee($chosen, false)->assertSee('Free text line');
     }
+
+    public function test_a_unit_as_long_as_on_a_quotation_is_accepted(): void
+    {
+        $customer = Customer::create(['name' => 'Ordering customer', 'type' => 'company', 'currency' => 'MAD', 'city' => 'Agadir']);
+        $order = fn(string $unit) => [
+            'customer_id' => $customer->id, 'date' => '2026-12-25', 'currency' => 'MAD',
+            'items' => [['product_id' => '', 'description' => 'Long unit', 'quantity' => 1, 'price' => 5, 'unit' => $unit]],
+        ];
+
+        $this->post(route('sales.salesorders.store'), $order(str_repeat('u', 31)))->assertSessionHasErrors('items.0.unit');
+
+        $this->post(route('sales.salesorders.store'), $order(str_repeat('u', 30)))->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(str_repeat('u', 30), SaleOrder::latest('id')->first()->items()->first()->unit);
+    }
 }
